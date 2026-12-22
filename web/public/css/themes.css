@@ -1,0 +1,140 @@
+/* PRE Web GUI — Theme system via CSS custom properties
+ *
+ * Every colour, radius, shadow and motion value used by the other stylesheets
+ * comes from here. Two themes: dark (default) and light.
+ */
+
+/* ── Shared scale (same in both themes) ── */
+:root {
+  --radius-xs: 4px;
+  --radius-sm: 6px;
+  --radius: 10px;
+  --radius-lg: 14px;
+  --radius-xl: 20px;
+  --radius-pill: 999px;
+
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 24px;
+  --space-6: 32px;
+
+  --ease: cubic-bezier(0.2, 0.7, 0.2, 1);
+  --fast: 120ms;
+  --medium: 220ms;
+
+  --font-ui: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', 'Noto Sans', sans-serif;
+  --font-display: 'Calendas Plus', 'Iowan Old Style', 'Palatino Linotype', Georgia, 'Times New Roman', serif;
+  --font-mono: ui-monospace, 'SF Mono', 'Cascadia Code', 'JetBrains Mono', 'Fira Code', Menlo, Consolas, monospace;
+}
+
+/* ── Dark Theme (default) ── */
+html[data-theme="dark"] {
+  color-scheme: dark;
+
+  --bg: #0b0d10;
+  --surface: #12151a;
+  --surface-2: #181c23;
+  --surface-hover: #1b2028;
+  --surface-active: #242a34;
+  --bg-secondary: #12151a;
+  --bg-elev: #1b2028;
+  --hover: #1b2028;
+
+  --border: #242a33;
+  --border-light: #303743;
+
+  --text: #e7eaf0;
+  --text-primary: #e7eaf0;
+  --text-secondary: #a2abba;
+  --text-muted: #6d7686;
+  --muted: #6d7686;
+
+  --primary: #6cb4ee;
+  --primary-hover: #8cc6f5;
+  --primary-bg: rgba(108, 180, 238, 0.12);
+  --primary-contrast: #06131f;
+  --accent: #a78bfa;
+  --accent-bg: rgba(167, 139, 250, 0.12);
+  --success: #4ade80;
+  --warning: #fbbf24;
+  --danger: #f87171;
+  --danger-bg: rgba(248, 113, 113, 0.12);
+
+  --code-bg: #0f1216;
+  --code-border: #242a33;
+  --msg-user-bg: rgba(108, 180, 238, 0.11);
+  --msg-user-border: rgba(108, 180, 238, 0.22);
+  --msg-assistant-bg: transparent;
+  --thinking-bg: rgba(167, 139, 250, 0.06);
+  --thinking-border: rgba(167, 139, 250, 0.2);
+  --tool-bg: rgba(255, 255, 255, 0.025);
+  --tool-border: #242a33;
+  --input-bg: #14181e;
+  --input-border: #2b323d;
+  --input-focus: #6cb4ee;
+
+  --ring: 0 0 0 3px rgba(108, 180, 238, 0.28);
+  --shadow: rgba(0, 0, 0, 0.45);
+  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.4);
+  --shadow-md: 0 6px 20px rgba(0, 0, 0, 0.35);
+  --shadow-lg: 0 18px 48px rgba(0, 0, 0, 0.5);
+  --overlay: rgba(4, 6, 9, 0.66);
+  --brand-gradient: linear-gradient(135deg, #6cb4ee 0%, #a78bfa 100%);
+}
+
+/* ── Light Theme ── */
+html[data-theme="light"] {
+  color-scheme: light;
+
+  --bg: #f5f6f8;
+  --surface: #ffffff;
+  --surface-2: #f8f9fb;
+  --surface-hover: #f0f2f5;
+  --surface-active: #e6e9ee;
+  --bg-secondary: #ffffff;
+  --bg-elev: #ffffff;
+  --hover: #f0f2f5;
+
+  --border: #e1e5eb;
+  --border-light: #eceff3;
+
+  --text: #14171c;
+  --text-primary: #14171c;
+  --text-secondary: #566070;
+  --text-muted: #8a93a2;
+  --muted: #8a93a2;
+
+  --primary: #2563eb;
+  --primary-hover: #1d4ed8;
+  --primary-bg: rgba(37, 99, 235, 0.09);
+  --primary-contrast: #ffffff;
+  --accent: #7c3aed;
+  --accent-bg: rgba(124, 58, 237, 0.09);
+  --success: #16a34a;
+  --warning: #b45309;
+  --danger: #dc2626;
+  --danger-bg: rgba(220, 38, 38, 0.08);
+
+  --code-bg: #f3f4f7;
+  --code-border: #e1e5eb;
+  --msg-user-bg: rgba(37, 99, 235, 0.07);
+  --msg-user-border: rgba(37, 99, 235, 0.16);
+  --msg-assistant-bg: transparent;
+  --thinking-bg: rgba(124, 58, 237, 0.05);
+  --thinking-border: rgba(124, 58, 237, 0.2);
+  --tool-bg: #fafbfc;
+  --tool-border: #e1e5eb;
+  --input-bg: #ffffff;
+  --input-border: #d3d8e0;
+  --input-focus: #2563eb;
+
+  --ring: 0 0 0 3px rgba(37, 99, 235, 0.2);
+  --shadow: rgba(16, 24, 40, 0.1);
+  --shadow-sm: 0 1px 2px rgba(16, 24, 40, 0.06);
+  --shadow-md: 0 6px 20px rgba(16, 24, 40, 0.08);
+  --shadow-lg: 0 18px 48px rgba(16, 24, 40, 0.14);
+  --overlay: rgba(245, 246, 248, 0.78);
+  --brand-gradient: linear-gradient(135deg, #2563eb 0%, #7c3aed 100%);
+}

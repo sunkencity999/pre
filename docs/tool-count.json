@@ -1,0 +1,15 @@
+{
+  "total": 82,
+  "core": 20,
+  "byDomain": {
+    "Core": 20,
+    "DevOps & System": 8,
+    "Desktop Automation": 8,
+    "Personal Information": 5,
+    "Scripting": 2,
+    "Media & Browser": 4,
+    "Automation & Intelligence": 16,
+    "Cloud Integrations": 17,
+    "Other": 2
+  }
+}

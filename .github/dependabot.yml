@@ -1,0 +1,26 @@
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: /web
+    schedule:
+      interval: weekly
+      day: monday
+    open-pull-requests-limit: 10
+    groups:
+      production:
+        dependency-type: production
+      dev:
+        dependency-type: development
+    ignore:
+      # puppeteer-core@25 went ESM-only and requires Node >=22.12.
+      # browser.js uses CJS require(); CI matrix still includes Node 20.
+      # Revisit when we migrate browser.js to dynamic import() and drop Node 20.
+      - dependency-name: "puppeteer-core"
+        update-types: ["version-update:semver-major"]
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+    open-pull-requests-limit: 5

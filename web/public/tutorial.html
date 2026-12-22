@@ -1,0 +1,2030 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PRE 2.0 Academy — Master Your AI Operating System</title>
+<style>
+  :root {
+    color-scheme: light only;
+    --bg: #fafafa;
+    --surface: #ffffff;
+    --surface-alt: #f8f9fb;
+    --border: #e2e5e9;
+    --text: #1a1a2e;
+    --text-sec: #555e6e;
+    --text-muted: #8891a0;
+    --primary: #2563eb;
+    --primary-light: #dbeafe;
+    --accent: #7c3aed;
+    --accent-light: #ede9fe;
+    --success: #16a34a;
+    --success-light: #dcfce7;
+    --warning: #d97706;
+    --warning-light: #fef3c7;
+    --gold: #eab308;
+    --gold-light: #fef9c3;
+    --danger: #dc2626;
+    --radius: 12px;
+    --shadow-sm: 0 1px 3px rgba(0,0,0,0.06);
+    --shadow-md: 0 4px 12px rgba(0,0,0,0.08);
+    --shadow-lg: 0 8px 24px rgba(0,0,0,0.1);
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    line-height: 1.65;
+    min-height: 100vh;
+  }
+
+  /* ── Header ── */
+  .header {
+    background: linear-gradient(135deg, #1e293b 0%, #0f172a 100%);
+    color: #fff;
+    padding: 48px 24px 36px;
+    text-align: center;
+    position: relative;
+    overflow: hidden;
+  }
+  .header::before {
+    content: '';
+    position: absolute;
+    top: -50%;
+    left: -50%;
+    width: 200%;
+    height: 200%;
+    background: radial-gradient(circle at 30% 70%, rgba(37,99,235,0.15) 0%, transparent 50%),
+                radial-gradient(circle at 70% 30%, rgba(124,58,237,0.1) 0%, transparent 50%);
+    animation: headerShimmer 15s ease-in-out infinite;
+  }
+  @keyframes headerShimmer {
+    0%, 100% { transform: translate(0, 0); }
+    50% { transform: translate(-3%, 2%); }
+  }
+  .header-content { position: relative; z-index: 1; max-width: 700px; margin: 0 auto; }
+  .header h1 {
+    font-family: Georgia, 'Calendas Plus', serif;
+    font-size: 2rem;
+    font-weight: 700;
+    margin-bottom: 8px;
+    letter-spacing: -0.5px;
+  }
+  .header p { color: #cbd5e1; font-size: 0.95rem; }
+
+  /* ── Progress bar ── */
+  .progress-bar-wrap {
+    max-width: 700px;
+    margin: -20px auto 0;
+    padding: 0 24px;
+    position: relative;
+    z-index: 2;
+  }
+  .progress-bar-container {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 16px 20px;
+    box-shadow: var(--shadow-md);
+  }
+  .progress-bar-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 10px;
+    font-size: 0.85rem;
+    color: var(--text-sec);
+  }
+  .progress-bar-top .xp { font-weight: 600; color: var(--accent); }
+  .progress-track {
+    height: 8px;
+    background: #e5e7eb;
+    border-radius: 4px;
+    overflow: hidden;
+  }
+  .progress-fill {
+    height: 100%;
+    background: linear-gradient(90deg, var(--primary), var(--accent));
+    border-radius: 4px;
+    transition: width 0.6s cubic-bezier(0.4, 0, 0.2, 1);
+    width: 0%;
+  }
+  .progress-badges {
+    display: flex;
+    gap: 8px;
+    margin-top: 10px;
+    flex-wrap: wrap;
+  }
+  .badge {
+    font-size: 0.75rem;
+    padding: 3px 10px;
+    border-radius: 20px;
+    border: 1px solid var(--border);
+    background: var(--surface-alt);
+    color: var(--text-muted);
+    transition: all 0.3s;
+  }
+  .badge.earned {
+    background: var(--gold-light);
+    border-color: var(--gold);
+    color: #92400e;
+  }
+
+  /* ── Main layout ── */
+  .main { max-width: 700px; margin: 0 auto; padding: 32px 24px 60px; }
+
+  /* ── Module cards ── */
+  .module {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    margin-bottom: 20px;
+    overflow: hidden;
+    box-shadow: var(--shadow-sm);
+    transition: box-shadow 0.2s, border-color 0.2s;
+  }
+  .module:hover { box-shadow: var(--shadow-md); }
+  .module.completed { border-color: var(--success); }
+  .module.completed .module-header { background: var(--success-light); }
+
+  .module-header {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    padding: 16px 20px;
+    cursor: pointer;
+    user-select: none;
+    transition: background 0.15s;
+  }
+  .module-header:hover { background: var(--surface-alt); }
+  .module.completed .module-header:hover { background: var(--success-light); }
+
+  .module-number {
+    width: 36px;
+    height: 36px;
+    border-radius: 50%;
+    background: var(--primary-light);
+    color: var(--primary);
+    font-weight: 700;
+    font-size: 0.9rem;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+  }
+  .module.completed .module-number {
+    background: var(--success);
+    color: #fff;
+  }
+  .module.completed .module-number::after { content: '\2713'; }
+  .module.completed .module-number span { display: none; }
+
+  .module-info { flex: 1; min-width: 0; }
+  .module-title {
+    font-family: Georgia, 'Calendas Plus', serif;
+    font-size: 1.05rem;
+    font-weight: 700;
+    color: var(--text);
+  }
+  .module-desc {
+    font-size: 0.82rem;
+    color: var(--text-sec);
+    margin-top: 2px;
+  }
+  .module-xp {
+    font-size: 0.75rem;
+    font-weight: 600;
+    color: var(--accent);
+    padding: 3px 10px;
+    background: var(--accent-light);
+    border-radius: 20px;
+    white-space: nowrap;
+  }
+  .module.completed .module-xp { background: var(--success-light); color: var(--success); }
+
+  .module-chevron {
+    color: var(--text-muted);
+    transition: transform 0.2s;
+    flex-shrink: 0;
+  }
+  .module.open .module-chevron { transform: rotate(180deg); }
+
+  /* ── Module body (expandable) ── */
+  .module-body {
+    max-height: 0;
+    overflow: hidden;
+    transition: max-height 0.35s cubic-bezier(0.4, 0, 0.2, 1);
+  }
+  .module.open .module-body { max-height: 3000px; }
+  .module-body-inner { padding: 0 20px 20px; }
+
+  /* ── Lessons inside modules ── */
+  .lesson {
+    background: var(--surface-alt);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 14px 16px;
+    margin-bottom: 12px;
+  }
+  .lesson-title {
+    font-weight: 600;
+    font-size: 0.88rem;
+    margin-bottom: 6px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .lesson-title .icon { font-size: 1rem; }
+  .lesson p { font-size: 0.85rem; color: var(--text-sec); margin-bottom: 10px; }
+
+  /* ── Try-it prompt boxes ── */
+  .try-prompt {
+    background: #fff;
+    border: 1px dashed var(--primary);
+    border-radius: 8px;
+    padding: 10px 14px;
+    margin: 8px 0;
+    font-size: 0.83rem;
+    color: var(--text);
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    cursor: pointer;
+    transition: background 0.15s, border-color 0.15s;
+  }
+  .try-prompt:hover { background: var(--primary-light); border-color: var(--primary); }
+  .try-prompt .tag {
+    font-size: 0.7rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    color: var(--primary);
+    padding: 2px 8px;
+    background: var(--primary-light);
+    border-radius: 4px;
+    white-space: nowrap;
+    flex-shrink: 0;
+  }
+  .try-prompt code {
+    font-family: 'SF Mono', Menlo, monospace;
+    font-size: 0.82rem;
+    word-break: break-word;
+  }
+
+  /* ── Challenge boxes ── */
+  .challenge {
+    background: var(--warning-light);
+    border: 1px solid #fde68a;
+    border-radius: 8px;
+    padding: 14px 16px;
+    margin: 12px 0;
+  }
+  .challenge-title {
+    font-weight: 700;
+    font-size: 0.85rem;
+    color: #92400e;
+    margin-bottom: 6px;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .challenge p { font-size: 0.83rem; color: #78350f; }
+
+  /* ── Completion button ── */
+  .complete-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 8px 18px;
+    border: none;
+    border-radius: 8px;
+    font-size: 0.85rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.2s;
+    margin-top: 8px;
+  }
+  .complete-btn.ready {
+    background: var(--primary);
+    color: #fff;
+  }
+  .complete-btn.ready:hover { background: var(--accent); transform: translateY(-1px); }
+  .complete-btn.done {
+    background: var(--success-light);
+    color: var(--success);
+    cursor: default;
+  }
+
+  /* ── Reset link ── */
+  .reset-wrap {
+    text-align: center;
+    padding: 24px 0;
+    border-top: 1px solid var(--border);
+    margin-top: 16px;
+  }
+  .reset-link {
+    font-size: 0.8rem;
+    color: var(--text-muted);
+    text-decoration: underline;
+    cursor: pointer;
+    border: none;
+    background: none;
+  }
+  .reset-link:hover { color: var(--danger); }
+
+  /* ── Confetti canvas ── */
+  #confetti { position: fixed; top: 0; left: 0; width: 100%; height: 100%; pointer-events: none; z-index: 9999; }
+
+  /* ── Responsive ── */
+  @media (max-width: 600px) {
+    .header { padding: 32px 16px 24px; }
+    .header h1 { font-size: 1.5rem; }
+    .main { padding: 20px 16px 40px; }
+    .progress-bar-wrap { padding: 0 16px; }
+  }
+
+  /* ── Quiz system ── */
+  .quiz {
+    background: var(--surface-alt);
+    border: 2px solid var(--primary);
+    border-radius: var(--radius);
+    padding: 16px 18px;
+    margin: 16px 0 12px;
+  }
+  .quiz-title {
+    font-weight: 700;
+    font-size: 0.9rem;
+    color: var(--primary);
+    margin-bottom: 14px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .quiz-q {
+    font-weight: 600;
+    font-size: 0.85rem;
+    color: var(--text);
+    margin-bottom: 8px;
+  }
+  .quiz-opts {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    margin-bottom: 14px;
+  }
+  .quiz-opt {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 8px 12px;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    cursor: pointer;
+    font-size: 0.83rem;
+    transition: all 0.2s;
+  }
+  .quiz-opt:hover { background: var(--primary-light); border-color: var(--primary); }
+  .quiz-opt input[type="radio"] { margin: 0; accent-color: var(--primary); }
+  .quiz-opt.correct { background: var(--success-light); border-color: var(--success); pointer-events: none; }
+  .quiz-opt.wrong { background: #fef2f2; border-color: var(--danger); opacity: 0.7; pointer-events: none; }
+  .quiz-opt.reveal-correct { background: var(--success-light); border-color: var(--success); pointer-events: none; }
+  .quiz-explain {
+    font-size: 0.8rem;
+    color: var(--text-sec);
+    padding: 8px 12px;
+    background: var(--primary-light);
+    border-radius: 6px;
+    margin-bottom: 10px;
+  }
+  .quiz-btn {
+    padding: 8px 20px;
+    border: none;
+    border-radius: 8px;
+    background: var(--primary);
+    color: #fff;
+    font-size: 0.85rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+  .quiz-btn:hover { background: var(--accent); }
+  .quiz-passed-msg {
+    color: var(--success);
+    font-weight: 600;
+    font-size: 0.85rem;
+    padding: 6px 0;
+  }
+  .complete-btn.locked {
+    background: #e5e7eb;
+    color: var(--text-muted);
+    cursor: not-allowed;
+    pointer-events: none;
+  }
+
+  /* ── Final Assessment ── */
+  .final-section {
+    background: linear-gradient(135deg, #fffbeb, #fef3c7);
+    border: 2px solid var(--gold);
+    border-radius: var(--radius);
+    padding: 24px;
+    margin: 24px 0;
+    text-align: center;
+  }
+  .final-section h3 {
+    font-family: Georgia, 'Calendas Plus', serif;
+    font-size: 1.2rem;
+    color: #92400e;
+    margin-bottom: 8px;
+  }
+  .final-section p { font-size: 0.88rem; color: #78350f; margin-bottom: 16px; }
+  .final-section.locked { opacity: 0.6; border-style: dashed; }
+  .final-quiz { text-align: left; max-width: 560px; margin: 0 auto; }
+  .final-score { font-size: 1.1rem; font-weight: 700; margin: 16px 0; }
+  .final-score.pass { color: var(--success); }
+  .final-score.fail { color: var(--danger); }
+  .badge.graduate {
+    background: linear-gradient(135deg, #fef9c3, #fde68a);
+    border-color: #d4a017;
+    color: #78350f;
+    font-weight: 700;
+    font-size: 0.8rem;
+  }
+
+  /* ── Graduation overlay ── */
+  .graduation-overlay {
+    position: fixed;
+    top: 0; left: 0;
+    width: 100%; height: 100%;
+    background: rgba(0, 0, 0, 0.92);
+    z-index: 10000;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    animation: gradFadeIn 0.8s ease-out;
+  }
+  @keyframes gradFadeIn { from { opacity: 0; } to { opacity: 1; } }
+  .grad-content { text-align: center; position: relative; }
+  .grad-rays {
+    position: absolute;
+    width: 420px; height: 420px;
+    top: 50%; left: 50%;
+    transform: translate(-50%, -50%);
+    background: conic-gradient(from 0deg, transparent, rgba(234,179,8,0.08) 5%, transparent 10%);
+    animation: gradRotate 20s linear infinite;
+    border-radius: 50%;
+    pointer-events: none;
+  }
+  @keyframes gradRotate { from { transform: translate(-50%, -50%) rotate(0deg); } to { transform: translate(-50%, -50%) rotate(360deg); } }
+  .grad-glow {
+    position: absolute;
+    width: 260px; height: 260px;
+    top: 50%; left: 50%;
+    transform: translate(-50%, -50%);
+    border-radius: 50%;
+    background: radial-gradient(circle, rgba(234,179,8,0.25) 0%, transparent 70%);
+    animation: gradPulse 2s ease-in-out infinite;
+    pointer-events: none;
+  }
+  @keyframes gradPulse {
+    0%, 100% { transform: translate(-50%, -50%) scale(1); opacity: 0.5; }
+    50% { transform: translate(-50%, -50%) scale(1.4); opacity: 0.9; }
+  }
+  .grad-badge {
+    width: 180px; height: 180px;
+    margin: 0 auto 32px;
+    position: relative;
+    animation: gradBadgeIn 1s cubic-bezier(0.34, 1.56, 0.64, 1) 0.3s both;
+  }
+  @keyframes gradBadgeIn {
+    from { transform: scale(0) rotate(-30deg); opacity: 0; }
+    to { transform: scale(1) rotate(0deg); opacity: 1; }
+  }
+  .grad-badge-outer {
+    width: 100%; height: 100%;
+    background: conic-gradient(from 0deg, #b8860b, #f0d060, #d4a017, #f0d060, #b8860b, #f0d060, #d4a017, #f0d060, #b8860b);
+    clip-path: polygon(50% 0%, 93% 25%, 93% 75%, 50% 100%, 7% 75%, 7% 25%);
+    display: flex; align-items: center; justify-content: center;
+    position: relative;
+  }
+  .grad-badge-outer::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; width: 100%; height: 100%;
+    background: linear-gradient(135deg, transparent 40%, rgba(255,255,255,0.3) 50%, transparent 60%);
+    clip-path: polygon(50% 0%, 93% 25%, 93% 75%, 50% 100%, 7% 75%, 7% 25%);
+    animation: gradShine 3s ease-in-out infinite;
+  }
+  @keyframes gradShine {
+    0%, 100% { transform: translateX(-100%) rotate(25deg); }
+    50% { transform: translateX(100%) rotate(25deg); }
+  }
+  .grad-badge-inner {
+    width: calc(100% - 14px);
+    height: calc(100% - 14px);
+    background: linear-gradient(135deg, #0f172a, #1e293b);
+    clip-path: polygon(50% 0%, 93% 25%, 93% 75%, 50% 100%, 7% 75%, 7% 25%);
+    display: flex; flex-direction: column;
+    align-items: center; justify-content: center;
+  }
+  .grad-badge-text {
+    font-family: Georgia, 'Calendas Plus', serif;
+    font-size: 2.2rem; font-weight: 700;
+    color: #f0d060; line-height: 1;
+    text-shadow: 0 0 20px rgba(234,179,8,0.5);
+  }
+  .grad-badge-sub {
+    font-family: Georgia, 'Calendas Plus', serif;
+    font-size: 1rem; color: #d4a017; line-height: 1;
+    margin-top: 2px;
+  }
+  .grad-title {
+    font-family: Georgia, 'Calendas Plus', serif;
+    font-size: 1.8rem; font-weight: 700;
+    background: linear-gradient(135deg, #f0d060, #d4a017, #f0d060);
+    -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text;
+    margin-bottom: 8px;
+    animation: gradTitleIn 0.6s ease-out 0.8s both;
+  }
+  @keyframes gradTitleIn { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: translateY(0); } }
+  .grad-subtitle {
+    font-size: 1rem; color: #94a3b8; margin-bottom: 24px;
+    animation: gradTitleIn 0.6s ease-out 1s both;
+  }
+  .grad-stats {
+    display: flex; gap: 32px; justify-content: center; margin-bottom: 32px;
+    animation: gradTitleIn 0.6s ease-out 1.2s both;
+  }
+  .grad-stat { text-align: center; }
+  .grad-stat-value { font-size: 1.5rem; font-weight: 700; color: #f0d060; display: block; }
+  .grad-stat-label { font-size: 0.7rem; color: #64748b; text-transform: uppercase; letter-spacing: 1px; }
+  .grad-dismiss {
+    padding: 10px 32px;
+    border: 1px solid #d4a017;
+    border-radius: 8px;
+    background: transparent;
+    color: #d4a017;
+    font-size: 0.9rem; font-weight: 600;
+    cursor: pointer; transition: all 0.2s;
+    animation: gradTitleIn 0.6s ease-out 1.5s both;
+  }
+  .grad-dismiss:hover { background: rgba(234,179,8,0.15); }
+
+</style>
+</head>
+<body>
+
+<canvas id="confetti"></canvas>
+<div id="graduation-overlay" style="display:none">
+  <div class="graduation-overlay">
+    <div class="grad-content">
+      <div class="grad-rays"></div>
+      <div class="grad-glow"></div>
+      <div class="grad-badge">
+        <div class="grad-badge-outer">
+          <div class="grad-badge-inner">
+            <span class="grad-badge-text">PRE</span>
+            <span class="grad-badge-sub">2.0</span>
+          </div>
+        </div>
+      </div>
+      <h2 class="grad-title">Academy Graduate</h2>
+      <p class="grad-subtitle">PRE 2.0 Certified</p>
+      <div class="grad-stats" id="grad-stats"></div>
+      <button class="grad-dismiss" onclick="dismissGraduation()">Continue</button>
+    </div>
+  </div>
+</div>
+
+
+<div class="header">
+  <div class="header-content">
+    <h1>PRE 2.0 Academy</h1>
+    <p>Master your AI operating system — from first prompt to power user</p>
+  </div>
+</div>
+
+<div class="progress-bar-wrap">
+  <div class="progress-bar-container">
+    <div class="progress-bar-top">
+      <span id="progress-label">0 / 16 modules completed</span>
+      <span class="xp" id="xp-label">0 XP</span>
+    </div>
+    <div class="progress-track">
+      <div class="progress-fill" id="progress-fill"></div>
+    </div>
+    <div class="progress-badges" id="badges"></div>
+  </div>
+</div>
+
+<div class="main" id="modules"></div>
+
+<script>
+const MODULES = [
+  // ── TRACK 1: FOUNDATIONS ──
+  {
+    id: 'first-chat',
+    title: 'Your First Conversation',
+    desc: 'Talk to PRE and discover what it can do',
+    xp: 10,
+    badge: 'Hello World',
+    lessons: [
+      {
+        icon: '\u{1F44B}',
+        title: 'Say Hello',
+        text: 'PRE is a full AI operating system running entirely on your machine. It has 70+ tools, persistent memory, and desktop automation. Type anything to start.',
+        prompts: ['What can you help me with?', 'Summarize what\'s in my Downloads folder.']
+      },
+      {
+        icon: '\u{1F50D}',
+        title: 'Ask About Your System',
+        text: 'PRE can inspect your system, search the web, and answer questions \u2014 all locally. Watch the tool status cards that appear as PRE works.',
+        prompts: ['What\'s running on my computer right now? Show me the top 10 processes by CPU.', 'How much disk space do I have left? Show me the largest files on my machine.']
+      },
+      {
+        icon: '\u{1F4A1}',
+        title: 'Understand the Tool Loop',
+        text: 'PRE isn\'t a chatbot \u2014 it\'s an agent. When it needs information, it calls a tool, reads the result, decides what to do next, and repeats. A single prompt can trigger 5-35 autonomous tool calls. Watch the tool cards in the chat to see this in action.',
+        prompts: ['Find all TODO comments in my home directory, count them by project, and create a summary report on my Desktop.']
+      }
+    ],
+    challenge: 'Ask PRE a question that requires multiple steps to answer \u2014 like "What\'s the total size of all PDFs in my Documents folder?" Watch how it chains tools together automatically.'
+  },
+  {
+    id: 'files',
+    title: 'Working with Files',
+    desc: 'Read, write, search, and edit files across your system',
+    xp: 15,
+    badge: 'File Wizard',
+    lessons: [
+      {
+        icon: '\u{1F4C4}',
+        title: 'Read & Search',
+        text: 'PRE can read any file, search contents with regex, and find files by glob pattern. All file operations support checkpointed undo \u2014 type /undo if something goes wrong.',
+        prompts: ['Find all Python files in my home directory that import pandas.', 'Read my ~/.zshrc and explain each section.']
+      },
+      {
+        icon: '\u{270F}\u{FE0F}',
+        title: 'Create & Edit',
+        text: 'Create new files or surgically edit existing ones with find-and-replace. Every change is checkpointed for safe /undo.',
+        prompts: ['Create a shell script at ~/Desktop/cleanup.sh that finds and lists files larger than 100MB, sorted by size.', 'Find every TODO comment in ~/projects and create a markdown summary grouped by project.']
+      },
+      {
+        icon: '\u{1F4CA}',
+        title: 'Analyze & Transform',
+        text: 'PRE can read CSVs, JSON, logs, and config files, then analyze or transform them.',
+        prompts: ['Read my package.json files across all projects and show me which ones have outdated dependencies.', 'Find all .env files in my home directory and list which environment variables are defined in each (don\'t show values).']
+      }
+    ],
+    challenge: 'Ask PRE to audit a real directory you work with \u2014 find stale files, duplicates, or patterns. Then ask it to create a cleanup script.'
+  },
+  {
+    id: 'native-apps',
+    title: 'Native App Control',
+    desc: 'Mail, Calendar, Contacts, Reminders, Notes \u2014 zero config on every platform',
+    xp: 20,
+    badge: 'App Commander',
+    lessons: [
+      {
+        icon: '\u{2709}\u{FE0F}',
+        title: 'Email & Calendar',
+        text: 'PRE controls your native apps directly \u2014 macOS (Mail/Calendar/Contacts), Windows (Outlook), Linux (GNOME EDS). No API keys, no OAuth \u2014 it works with whatever accounts you have configured in System Settings.',
+        prompts: ['What\'s on my calendar today and tomorrow?', 'Check my email for anything from my boss in the last week and summarize it.']
+      },
+      {
+        icon: '\u{2705}',
+        title: 'Reminders & Notes',
+        text: 'Create reminders with due dates, search your notes by content, and manage your task list. On macOS these use the native Reminders and Notes apps.',
+        prompts: ['Remind me to review the Q3 report on Friday with high priority.', 'Search my notes for anything about the API migration and summarize what I wrote.']
+      },
+      {
+        icon: '\u{1F517}',
+        title: 'Cross-App Workflows',
+        text: 'The real power is chaining these together. PRE can read your calendar, check related emails, create reminders, and draft notes \u2014 all in one prompt.',
+        prompts: ['Check my calendar for meetings this week, find any related email threads, and create a prep note for each meeting with key discussion points.', 'Show me overdue reminders and any emails that might be related to them.']
+      }
+    ],
+    challenge: 'Ask PRE to do something that spans three native apps at once \u2014 like checking tomorrow\'s calendar, finding related emails, and creating a reminder. This is multi-tool chaining in action!'
+  },
+  {
+    id: 'computer-use',
+    title: 'Desktop Automation',
+    desc: 'Computer Use: PRE sees your screen and controls any app',
+    xp: 25,
+    badge: 'Desktop Pilot',
+    lessons: [
+      {
+        icon: '\u{1F5A5}\u{FE0F}',
+        title: 'The Vision Loop',
+        text: 'PRE takes a screenshot, analyzes what\'s on screen with Gemma 4\'s native vision, then clicks, types, or scrolls. Each action returns a fresh screenshot so it can verify and self-correct. This works with ANY application \u2014 even ones with no API.',
+        prompts: ['Take a screenshot and describe what\'s on my screen right now.', 'Open System Settings and navigate to the Display section.']
+      },
+      {
+        icon: '\u{2328}\u{FE0F}',
+        title: 'Multi-Step Automation',
+        text: 'Chain multiple actions together for complex GUI workflows. PRE handles keyboard shortcuts, menu navigation, form filling, and drag-and-drop.',
+        prompts: ['Open Safari, navigate to Hacker News, and tell me the top 5 stories.', 'Open a new text document in TextEdit, paste my clipboard contents, and save it to the Desktop as meeting-notes.txt.']
+      },
+      {
+        icon: '\u{1F504}',
+        title: 'Workflow Recording & Replay',
+        text: 'Record your Computer Use actions as a replayable workflow. Do it once manually, then replay on demand at configurable speed. Manage saved workflows from the Workflows panel in the sidebar.',
+        prompts: ['Start recording a workflow called "daily-standup-prep".', 'List my saved workflows.', 'Replay the workflow "daily-standup-prep" at 1.5x speed.']
+      }
+    ],
+    challenge: 'Ask PRE to open an app you use daily and perform a real task in it. Then record it as a workflow so you can replay it tomorrow. Computer Use works with ANY app \u2014 even ones designed for mouse-only interaction!'
+  },
+  {
+    id: 'memory',
+    title: 'Persistent Memory',
+    desc: 'PRE remembers across sessions and gets smarter over time',
+    xp: 15,
+    badge: 'Elephant Brain',
+    lessons: [
+      {
+        icon: '\u{1F9E0}',
+        title: 'Teaching PRE About You',
+        text: 'Tell PRE your preferences, role, and working style. It saves memories in four types: user (about you), feedback (how to work), project (current context), and reference (where to find things). These persist forever and are injected into future conversations.',
+        prompts: ['Remember that I prefer TypeScript over JavaScript and always use strict mode.', 'Remember that our team standup is at 9:15 AM Pacific every weekday.', 'Remember that I\'m a visual learner \u2014 use diagrams and examples when explaining concepts.']
+      },
+      {
+        icon: '\u{1F50E}',
+        title: 'Auto-Extraction & Search',
+        text: 'PRE auto-extracts memories from conversations every ~3 turns. It also uses embedding-based relevance ranking so the most useful memories surface first, not just the newest. Browse memories from the book icon in the sidebar.',
+        prompts: ['Search my memories for anything about deployment procedures.', 'List all my saved memories grouped by type.', 'Check the health of my memories \u2014 are any stale or outdated?']
+      },
+      {
+        icon: '\u{1F4D6}',
+        title: 'Experience Ledger',
+        text: 'After multi-tool tasks, PRE reflects on what it did and saves lessons learned. These are retrieved by semantic similarity in future tasks \u2014 so past solutions inform new problems, even when the words are different.',
+        prompts: ['Search your experience ledger for lessons about debugging.', 'List your most recent experience entries.']
+      }
+    ],
+    challenge: 'Tell PRE three things about your work style and preferences. Start a NEW session and ask it to help with a task \u2014 notice how it applies what it remembers. Then check memory health to see the full picture.'
+  },
+  {
+    id: 'rag',
+    title: 'Document Intelligence (RAG)',
+    desc: 'Index directories and search by meaning, not keywords',
+    xp: 20,
+    badge: 'Knowledge Miner',
+    lessons: [
+      {
+        icon: '\u{1F4DA}',
+        title: 'Index & Search',
+        text: 'RAG reads files, splits them into chunks at paragraph boundaries, generates 768-dim embeddings via nomic-embed-text, and lets you search by meaning. Everything runs locally. Incremental re-indexing skips unchanged files.',
+        prompts: ['Index my ~/Documents/notes folder and call the index "my-notes".', 'Search "my-notes" for anything about project deadlines or milestones.']
+      },
+      {
+        icon: '\u{26A1}',
+        title: 'Use RAG for Real Work',
+        text: 'RAG is most powerful when you index something you actually reference regularly \u2014 meeting notes, project docs, a codebase README collection, or research papers. Then ask conceptual questions.',
+        prompts: ['Index my project\'s docs/ folder, then explain how the authentication flow works based on what you find.', 'Search my indexed notes for anything related to "budget" and create a summary document.']
+      },
+      {
+        icon: '\u{1F527}',
+        title: 'Manage Indexes',
+        text: 'Use the RAG panel (magnifying glass icon in sidebar) to view, search, and delete indexes visually. Or use tool commands.',
+        prompts: ['List all my RAG indexes, their file counts, and sizes.', 'Re-index "my-notes" to pick up new files.']
+      }
+    ],
+    challenge: 'Index a real project folder, then ask PRE a conceptual question about it \u2014 like "how does error handling work?" or "what are the main design decisions?" RAG finds relevant content even without exact keyword matches.'
+  },
+  // ── TRACK 2: AUTOMATION & AGENTS ──
+  {
+    id: 'scheduling',
+    title: 'Scheduling & Triggers',
+    desc: 'Automate tasks with cron jobs, file watchers, webhooks, and polling monitors',
+    xp: 20,
+    badge: 'Automator',
+    lessons: [
+      {
+        icon: '\u{23F0}',
+        title: 'Cron Jobs',
+        text: 'Schedule recurring tasks with natural language ("every weekday at 9am"). They run server-side even when you\'re not at the computer. Results arrive via desktop notification, Telegram, and in-browser toast.',
+        prompts: ['Schedule a daily morning briefing at 8am that checks my calendar, unread emails, and pending reminders. Run Monday through Friday.', 'List all my scheduled jobs and their next run times.']
+      },
+      {
+        icon: '\u{26A1}',
+        title: 'File Watchers & Webhooks',
+        text: 'Triggers fire prompts automatically when files change, webhooks arrive, or connected services have new activity. File watchers use a 2-minute debounce to batch rapid changes.',
+        prompts: ['Create a trigger that watches ~/Downloads for new PDFs and summarizes them.', 'Create a polling monitor that checks GitHub for new issues on my repo every hour.']
+      },
+      {
+        icon: '\u{1F4CB}',
+        title: 'Manage & Monitor',
+        text: 'Use the Cron panel (clock icon) and Triggers panel (lightning bolt) in the sidebar to manage everything visually. The Agent Feed panel shows execution history for all automated tasks.',
+        prompts: ['List all my active triggers and their last fire time.', 'Run my morning briefing cron job right now.']
+      }
+    ],
+    challenge: 'Create TWO automations: a cron job for a daily task and a file watcher trigger. Let them run overnight, then check the Agent Feed panel in the morning to see the results.'
+  },
+  {
+    id: 'sub-agents',
+    title: 'Parallel Sub-Agents',
+    desc: 'Spawn concurrent research agents for multi-topic investigation',
+    xp: 20,
+    badge: 'Swarm Master',
+    lessons: [
+      {
+        icon: '\u{1F916}',
+        title: 'Single Agent',
+        text: 'spawn_agent delegates a research task to an autonomous agent with its own session and restricted tool access (up to 10 tool calls). Great for deep research that would clutter the main conversation.',
+        prompts: ['Spawn an agent to read all README files in my ~/projects directory and summarize what each project does.']
+      },
+      {
+        icon: '\u{1F680}',
+        title: 'Parallel Multi-Agent',
+        text: 'spawn_multi launches up to 5 agents concurrently. Tool execution runs in parallel. Results are collected, sorted, and synthesized.',
+        prompts: ['Compare PostgreSQL vs MySQL vs SQLite for a high-write workload. Spawn agents to research each independently, then synthesize.', 'Research Notion, Obsidian, and Logseq \u2014 features, pricing, and user sentiment \u2014 then give me a comparison table.']
+      }
+    ],
+    challenge: 'Use spawn_multi to compare three tools, frameworks, or topics you\'re genuinely interested in. Watch the Agent Feed for real-time progress.'
+  },
+  {
+    id: 'bg-agents',
+    title: 'Background Agents',
+    desc: 'Fire-and-forget autonomous agents that survive sleep and reboot \u2014 NEW in 2.0',
+    xp: 30,
+    badge: 'Autonomous Ops',
+    lessons: [
+      {
+        icon: '\u{1F680}',
+        title: 'Spawn a Background Agent',
+        text: 'Background agents run long tasks (research, code generation, analysis) autonomously while you keep working. Each agent gets its own session and can use any tool. Unlike sub-agents, they\'re not limited to 10 turns \u2014 they run until done.',
+        prompts: ['Spawn a background agent to audit all my shell scripts for security issues, fix any problems, and write a report.', 'Run a background agent that reads every file in my project, identifies unused dependencies, and creates a cleanup PR.']
+      },
+      {
+        icon: '\u{1F6E1}\u{FE0F}',
+        title: 'Smart Interrupt',
+        text: 'Background agents checkpoint every completed tool turn to disk. If your laptop sleeps, hibernates, or reboots, agents pause and resume automatically from their last checkpoint when the system wakes up. No work is lost.',
+        prompts: ['List my background agents and their status.', 'What\'s the status of my running background agent?']
+      },
+      {
+        icon: '\u{1F4F1}',
+        title: 'Monitor & Manage',
+        text: 'The Agent Feed panel shows all background agents with colored status badges (Queued, Running, Completed, Failed, Paused, Interrupted). Cancel running agents, view results, or open the agent\'s full session. Toast notifications alert you when agents complete or fail.',
+        prompts: ['Show me the result of my last completed background agent.', 'Cancel my running background agent.']
+      }
+    ],
+    challenge: 'Spawn a background agent for a task that takes multiple minutes \u2014 like a full project audit or a research report. Close the browser tab and come back later. The agent keeps running! Check the Agent Feed to see results.'
+  },
+  // ── TRACK 3: INTELLIGENCE & LEARNING ──
+  {
+    id: 'router',
+    title: 'Multi-Model Router',
+    desc: 'Route messages to the right model based on complexity \u2014 NEW in 2.0',
+    xp: 25,
+    badge: 'Traffic Control',
+    lessons: [
+      {
+        icon: '\u{1F6A6}',
+        title: 'How Routing Works',
+        text: 'PRE 2.0 classifies every message by complexity and routes it to the optimal model tier. Simple queries ("what time is it in Tokyo?") go to a fast model. Normal tool tasks go to your primary model. Complex reasoning goes to a frontier model. Classification happens in under 100ms.',
+        prompts: ['Show me my current router configuration.', 'What models are available for each router tier?']
+      },
+      {
+        icon: '\u{2699}\u{FE0F}',
+        title: 'Configure Tiers',
+        text: 'Open Settings to configure which model handles each tier. You can assign different Ollama models (e.g., a small 7B model for fast, pre-gemma4 for standard) or delegate frontier tier to Claude/Codex/Gemini. The router saves tokens and time by using the right tool for the job.',
+        prompts: ['Set my fast tier to use qwen2.5:7b for simple queries.', 'Enable the frontier tier to delegate complex questions to Claude.']
+      },
+      {
+        icon: '\u{1F4B0}',
+        title: 'Why This Matters',
+        text: 'No cloud AI agent offers per-message routing. ChatGPT and Claude use one model for every prompt \u2014 you pay frontier prices for "what time is it?" PRE adapts per-message: fast and cheap for simple queries, full reasoning power only when needed.',
+        prompts: []
+      }
+    ],
+    challenge: 'Enable the router, configure a fast model for simple queries, then send a mix of simple and complex messages. Watch the model badge in each response to confirm routing is working.'
+  },
+  {
+    id: 'calibration',
+    title: 'Self-Knowledge & Confidence',
+    desc: 'PRE knows what it\'s good at and where to be careful \u2014 NEW in 2.0',
+    xp: 25,
+    badge: 'Self-Aware',
+    lessons: [
+      {
+        icon: '\u{1F4CA}',
+        title: 'Calibrated Confidence',
+        text: 'PRE tracks every tool call outcome (success/failure) and every user correction across 12 categories: file ops, bash, web, memory, code, calendar, email, cloud, image, documents, RAG, and computer. Confidence scores are computed per category and injected into the system prompt.',
+        prompts: ['Show me your confidence report.', 'How confident are you with calendar operations?']
+      },
+      {
+        icon: '\u{1F4AC}',
+        title: 'Automatic Feedback Detection',
+        text: 'You don\'t need to explicitly rate PRE. When you say "perfect, thanks!" or "no, that\'s wrong \u2014 try again", PRE automatically detects the sentiment and records it. Corrections are penalized at 2x weight, so they matter more than silent successes.',
+        prompts: ['Do a task with the bash tool, then say "perfect" or "that\'s not what I wanted" to see feedback detection in action.']
+      },
+      {
+        icon: '\u{1F3AF}',
+        title: 'Strengths & Caution Areas',
+        text: 'Categories with >=85% confidence appear as strengths in PRE\'s self-awareness. Categories below 60% are flagged as caution areas \u2014 PRE approaches these tasks more carefully and may warn you. This makes PRE more honest about its limitations than any cloud agent.',
+        prompts: ['Show me your calibration report with the visual bar chart.', 'Reset your calibration data so we can start fresh.']
+      }
+    ],
+    challenge: 'Use PRE for several different types of tasks (files, bash, calendar, web). After 10+ tool calls, check the confidence report to see how PRE rates itself. Then give it some feedback and watch the scores adjust.'
+  },
+  {
+    id: 'training',
+    title: 'Training Data & Personal Fine-Tuning',
+    desc: 'Export your sessions as fine-tuning data for a personal LoRA \u2014 NEW in 2.0',
+    xp: 30,
+    badge: 'Model Trainer',
+    lessons: [
+      {
+        icon: '\u{1F9EC}',
+        title: 'How Training Export Works',
+        text: 'PRE extracts user/assistant/tool rounds from your session history, quality-filters them (minimum 2 tool calls, 50+ char responses, <30% error rate), and converts to standard fine-tuning formats. Your corrections become DPO preference pairs. Experience ledger entries become instruction/output examples.',
+        prompts: ['Preview what a training data export would look like \u2014 how many quality rounds do I have?', 'List my previous training data exports.']
+      },
+      {
+        icon: '\u{1F4E6}',
+        title: 'Export Formats',
+        text: 'Four formats available: ChatML (OpenAI fine-tuning API), Alpaca (instruction tuning for LLaMA/Mistral), ShareGPT (multi-turn conversations), and DPO (preference pairs from your corrections). Each exports as JSONL to ~/.pre/training/exports/.',
+        prompts: ['Export my training data in ChatML format.', 'Export training data in DPO format to capture my corrections as preference pairs.', 'Export my training data in Alpaca format, including experience ledger entries.']
+      },
+      {
+        icon: '\u{1F4A1}',
+        title: 'The Feedback Loop',
+        text: 'This is the closed loop no cloud agent provides: you use PRE, PRE learns your patterns via calibration, you export the data, fine-tune a LoRA, and run it locally. Your ChatGPT history trains OpenAI\'s models. With PRE, your experience trains YOUR model.',
+        prompts: []
+      }
+    ],
+    challenge: 'Preview your training data to see how many quality rounds you\'ve accumulated. Export in ChatML format and open the JSONL file to see the structured output. This is your personal AI training dataset!'
+  },
+  {
+    id: 'skills',
+    title: 'Skills & Self-Improving Tools',
+    desc: 'PRE learns which approaches work and recommends them for new tasks',
+    xp: 20,
+    badge: 'Skill Builder',
+    lessons: [
+      {
+        icon: '\u{1F9E9}',
+        title: 'Skill Effectiveness',
+        text: 'PRE tracks success/failure/correction outcomes per skill. Skills with low effectiveness are filtered out of recommendations. Skills with high effectiveness are suggested for relevant new tasks.',
+        prompts: ['Show me the skill effectiveness report.', 'What skills would you recommend for a task involving file analysis?']
+      },
+      {
+        icon: '\u{1F527}',
+        title: 'Custom Virtual Tools',
+        text: 'Create reusable parameterized tools from prompt templates, recorded workflows, or multi-step chains. These appear as custom_<name> in the tool list and can be called by the model like any built-in tool.',
+        prompts: ['Create a custom tool called "project-health" that checks git status, runs tests, and reports any issues.', 'List my custom tools and their descriptions.', 'Create a custom tool called "daily-digest" from this template: "Check calendar for today, summarize top 3 unread emails, list pending reminders."']
+      },
+      {
+        icon: '\u{1F50D}',
+        title: 'Progressive Tool Disclosure',
+        text: 'PRE loads only ~20 core tools by default, saving context window space. When you mention email, processes, or cloud services, relevant tool domains activate automatically. This keeps the model focused and fast.',
+        prompts: ['What tool domains are available?', 'Load the devops tools so I can check my network configuration.']
+      }
+    ],
+    challenge: 'Create a custom tool for something you do regularly, then use it in a real task. Check the skill effectiveness report after using it a few times to see PRE tracking its success rate.'
+  },
+  // ── TRACK 4: CLOUD & REMOTE ──
+  {
+    id: 'remote-providers',
+    title: 'Remote Model Providers',
+    desc: 'Connect to OpenAI, Groq, Azure, Anthropic, or any OpenAI-compatible API',
+    xp: 20,
+    badge: 'Cloud Powered',
+    lessons: [
+      {
+        icon: '\u{2601}\u{FE0F}',
+        title: 'Why Go Remote',
+        text: 'PRE runs locally by default, but you can point it at any cloud model while keeping all 70+ tools, memory, and data local. Perfect for resource-constrained machines or when you need frontier model quality for specific tasks. Your files and credentials never leave your machine \u2014 only the inference goes to the cloud.',
+        prompts: ['Show me my current model provider configuration.']
+      },
+      {
+        icon: '\u{2699}\u{FE0F}',
+        title: 'Configure a Provider',
+        text: 'Open Settings and select your provider type: OpenAI-compatible (OpenAI, Groq, Together AI, OpenRouter), Azure AI Foundry, or Anthropic direct. Presets auto-fill the base URL and suggest a model. Click "Test Connection" before saving.',
+        prompts: ['What remote providers are supported?']
+      },
+      {
+        icon: '\u{1F6E1}\u{FE0F}',
+        title: 'Cost Safety',
+        text: 'Every request is capped to your configured max_tokens (default 4096). No auto-retry on rate limits. Thinking is disabled for remote providers to avoid unnecessary token costs. Revert to local anytime with one click.',
+        prompts: []
+      }
+    ],
+    challenge: 'If you have an API key for any provider, configure it in Settings and send a message. Notice that all tools still work locally \u2014 only the model inference goes to the cloud. Then revert to local to compare.'
+  },
+  {
+    id: 'cloud',
+    title: 'Enterprise Integrations',
+    desc: 'Connect 16 services \u2014 GitHub, Jira, Slack, Gmail, and more',
+    xp: 20,
+    badge: 'Cloud Connected',
+    lessons: [
+      {
+        icon: '\u{1F517}',
+        title: 'Setup & Connect',
+        text: 'Open Settings (gear icon) to configure integrations. Google uses built-in OAuth (just sign in). Others need API keys or tokens. All credentials are stored locally in ~/.pre/connections.json.',
+        prompts: ['What cloud integrations are available?', 'Show me my current connection status for all services.']
+      },
+      {
+        icon: '\u{26A1}',
+        title: 'Use Connected Services',
+        text: '16 services: GitHub, Jira, Confluence, Slack, Gmail, Google Drive, Google Docs, Smartsheet, SharePoint, Linear, Zoom, Figma, Asana, Dynamics 365, Telegram, and Brave Search. Once connected, tools appear automatically.',
+        prompts: ['Show me my open pull requests on GitHub.', 'Search Slack for messages about the deployment in the last 24 hours.', 'List my Jira tickets that are In Progress.']
+      },
+      {
+        icon: '\u{1F3AF}',
+        title: 'Cross-Service Workflows',
+        text: 'The real power is combining services. PRE can search Jira, cross-reference Confluence, pull a file from SharePoint, draft a Slack summary, and create a Google Doc \u2014 all in one conversation.',
+        prompts: ['Search Jira for bugs assigned to me, check Confluence for related documentation, and create a Slack summary in the #engineering channel.', 'List my GitHub PRs that need review, check if there are related Jira tickets, and create a summary.']
+      }
+    ],
+    challenge: 'Connect two services you use daily, then ask PRE to do something that spans both of them. The best workflows combine 2-3 services in a single prompt.'
+  },
+  {
+    id: 'frontier-delegation',
+    title: 'Frontier AI Delegation',
+    desc: 'Route prompts to Claude, Codex, or Gemini when you need cloud-level intelligence',
+    xp: 15,
+    badge: 'Delegator',
+    lessons: [
+      {
+        icon: '\u{1F4E1}',
+        title: 'How Delegation Works',
+        text: 'Click the delegate toggle (next to the attachment button) to switch between PRE, Claude, Codex, or Gemini. PRE detects which CLIs are installed and hides unavailable options. Delegates run in text-only mode \u2014 the frontier model thinks, PRE acts.',
+        prompts: []
+      },
+      {
+        icon: '\u{1F916}',
+        title: 'MCP Server Mode',
+        text: 'PRE also exposes itself as an MCP server, so frontier models can delegate execution-heavy tasks back to PRE. A 15-turn tool loop that would cost ~$2 in Claude tokens runs free on local hardware.',
+        prompts: ['Show me the MCP server status.']
+      }
+    ],
+    challenge: 'If you have Claude or Codex installed, use the delegate toggle to ask a frontier model a complex reasoning question. Compare the response quality to PRE\'s local model. Then try using PRE as an MCP server from Claude Code.'
+  },
+  // ── TRACK 5: CREATIVITY & OUTPUT ──
+  {
+    id: 'live-dashboards',
+    title: 'Live Dashboards',
+    desc: 'Auto-refreshing artifacts with real-time data',
+    xp: 20,
+    badge: 'Dashboard Pro',
+    lessons: [
+      {
+        icon: '\u{1F4CA}',
+        title: 'How Live Artifacts Work',
+        text: 'Live artifacts use JavaScript fetch() to pull current data from PRE\'s /api/live/* endpoints and auto-refresh on a timer. Calendar, mail, reminders, system stats, and sessions are all available as live data sources.',
+        prompts: []
+      },
+      {
+        icon: '\u{1F4C8}',
+        title: 'Build Your Command Center',
+        text: 'Ask PRE to create a dashboard and it generates an HTML artifact with built-in auto-refresh. Leave it open in a browser tab for a persistent status display.',
+        prompts: [
+          'Create a live morning dashboard showing my calendar for today, my 5 most recent emails, and pending reminders. Auto-refresh every 60 seconds.',
+          'Build a live system health board showing CPU, memory, and disk usage. Update every 30 seconds with color-coded indicators.',
+          'Create a live project dashboard with this week\'s calendar, recent PRE sessions, and system stats. Refresh every 2 minutes.'
+        ]
+      }
+    ],
+    challenge: 'Create a live dashboard tailored to YOUR workflow \u2014 your real calendar, your real email. Leave it open in a tab and watch it refresh. This is your personal command center!'
+  },
+  {
+    id: 'artifacts',
+    title: 'Artifacts & Documents',
+    desc: 'Interactive HTML, Word, Excel, PDF, and rich visualizations',
+    xp: 20,
+    badge: 'Artisan',
+    lessons: [
+      {
+        icon: '\u{1F3A8}',
+        title: 'HTML Artifacts',
+        text: 'PRE creates rich, interactive HTML documents \u2014 dashboards, games, visualizations, tools \u2014 that open in a slide-out panel. Download, open fullscreen, or reveal in Finder.',
+        prompts: ['Create an interactive project timeline with milestones, progress bars, and status indicators.', 'Build a Pomodoro timer with start/pause/reset buttons and a circular progress indicator.']
+      },
+      {
+        icon: '\u{1F4E4}',
+        title: 'Document Export',
+        text: 'Generate Word (DOCX), Excel (XLSX), PDF, TXT, CSV, and standalone HTML. Share artifacts via the action buttons on each card.',
+        prompts: ['Create a Word document summarizing meeting notes with action items and owners.', 'Create an Excel spreadsheet comparing three cloud providers with pricing, features, and recommendations.']
+      },
+      {
+        icon: '\u{1F3A8}',
+        title: 'Image Generation',
+        text: 'Generate images locally via ComfyUI on Apple Silicon (if installed). Juggernaut XL at 1024x1024 or SDXL Turbo at 512x512. Images display inline in chat.',
+        prompts: ['Generate an image of a futuristic city at sunset with neon lights.', 'Check if image generation is available on my system.']
+      }
+    ],
+    challenge: 'Ask PRE to create something genuinely useful \u2014 a report you\'d actually share, a tool you\'d actually use, or a visualization of real data from your system.'
+  },
+  {
+    id: 'steer',
+    title: 'Steer the Agent',
+    desc: 'Watch its plan, correct it mid-task, and get interactive results',
+    xp: 25,
+    badge: 'Conductor',
+    lessons: [
+      {
+        icon: '\u{1F5FA}\u{FE0F}',
+        title: 'Live Plan',
+        text: 'Open the Live Plan panel (checklist icon) to watch the agent\u2019s plan and hard constraints tick off in real time on a multi-step task. You can edit it \u2014 check items done, add a constraint, remove a step \u2014 and PRE folds your changes into its next turn. (Requires PRE_TASK_STATE=1.)',
+        prompts: ['Give PRE a multi-step task with explicit constraints ("under 20 lines, no new dependencies, must pass tests") and watch the Live Plan panel.', 'While a task runs, open Live Plan and add a new constraint \u2014 the agent picks it up.']
+      },
+      {
+        icon: '\u{1F9ED}',
+        title: 'Steer mid-task',
+        text: 'You don\u2019t have to stop and restart to correct the agent. While it\u2019s working, type a note in the chat box and press Enter \u2014 e.g. "actually, focus on the second option" \u2014 and it adjusts on its next step. Your steer appears inline with a \u21b3 marker.',
+        prompts: ['Start a broad task, then mid-run type "narrow this to just this week" and watch it adjust.']
+      },
+      {
+        icon: '\u{1F4CA}',
+        title: 'Interactive results',
+        text: 'When an answer is naturally a list or table \u2014 files, search results, a comparison \u2014 PRE returns an interactive table you can search and sort, instead of a wall of text. Ask for a lot of rows and explore them in place.',
+        prompts: ['Ask PRE to list the largest files in a directory as a sortable table.', 'Ask PRE to compare 5 options across several dimensions.']
+      }
+    ],
+    challenge: 'Run a real multi-step task: watch the Live Plan tick off, steer it once mid-run, and have it present the result as an interactive table.'
+  },
+  {
+    id: 'voice',
+    title: 'Voice Interface',
+    desc: 'Talk to PRE with your voice \u2014 all audio stays on your machine',
+    xp: 15,
+    badge: 'Voice Enabled',
+    lessons: [
+      {
+        icon: '\u{1F3A4}',
+        title: 'Speech-to-Text',
+        text: 'Hold the microphone button in the chat input to record. Release to transcribe via local Whisper (openai-whisper). Text appears in the input box, ready to send. No audio leaves your machine.',
+        prompts: ['Check if voice input is available on my system.']
+      },
+      {
+        icon: '\u{1F50A}',
+        title: 'Text-to-Speech',
+        text: 'PRE can speak responses aloud using macOS "say" (25+ voices) or Windows SAPI. Great for hands-free interaction while cooking, commuting, or exercising.',
+        prompts: ['Read the last response aloud.', 'What voices are available for text-to-speech?']
+      }
+    ],
+    challenge: 'If you have Whisper installed (pip install openai-whisper), try the voice input \u2014 hold the mic button, ask a question, and let PRE transcribe and answer. It\'s like having a local Siri that can actually do things.'
+  },
+  // ── TRACK 6: MASTERY ──
+  {
+    id: 'argus',
+    title: 'Argus Companion',
+    desc: 'An interactive observer that watches your session and offers insights',
+    xp: 15,
+    badge: 'Watchful Eye',
+    lessons: [
+      {
+        icon: '\u{2728}',
+        title: 'Reactions & Diagnostics',
+        text: 'Argus watches every tool call in real time. When errors occur, it diagnoses root causes and suggests fixes. For successes, it relates what happened to your stated goal. Look for the floating \u2726 button in the bottom-right corner.',
+        prompts: ['Tell PRE to read a file that doesn\'t exist, then check the Argus panel \u2014 it should diagnose why the error occurred.', 'Ask PRE to create a multi-step project and watch Argus comment on your progress.']
+      },
+      {
+        icon: '\u{1F4AC}',
+        title: 'Reply to Argus',
+        text: 'Hover over any Argus reaction to reveal a "reply" button. Click it, ask "what do you mean?" and Argus responds in a threaded sub-message. Cross-event insights (connecting patterns) appear with a purple accent border.',
+        prompts: ['Do a multi-step task, then reply to an Argus observation with "tell me more about this".']
+      }
+    ],
+    challenge: 'Do a real multi-tool task and watch Argus. When it makes an observation, reply and start a micro-conversation about its analysis. Argus remembers the full context.'
+  },
+  {
+    id: 'monitor',
+    title: 'Process Monitor & Hooks',
+    desc: 'Background processes, pre/post tool hooks, and system control',
+    xp: 15,
+    badge: 'System Operator',
+    lessons: [
+      {
+        icon: '\u{1F4BB}',
+        title: 'Background Processes',
+        text: 'Start long-running commands (builds, servers, log tails) in the background, continue chatting, then check output whenever you want. Each monitor captures up to 500 lines of stdout/stderr.',
+        prompts: ['Start monitoring tail -f /var/log/system.log and call it "system-log".', 'List all my active monitors.', 'Read the latest output from "system-log" and stop it.']
+      },
+      {
+        icon: '\u{1F6E1}\u{FE0F}',
+        title: 'Hooks System',
+        text: 'Hooks run shell commands before or after any tool execution. Use them for audit logging, safety guardrails (block destructive commands), or workflow automation (notify Slack when a file is created).',
+        prompts: ['What hooks are currently configured?', 'Show me an example of a hook that logs all bash tool calls.']
+      }
+    ],
+    challenge: 'Start a monitor on a real process, do something else in the conversation, then come back and read the output. Try adding a hook that logs all file writes to an audit file.'
+  },
+  {
+    id: 'power-workflows-work',
+    title: 'Power Workflows: Work',
+    desc: 'Real-world workflows for engineering, administration, and project management',
+    xp: 30,
+    badge: 'Work Wizard',
+    lessons: [
+      {
+        icon: '\u{1F525}',
+        title: 'Morning Startup Routine',
+        text: 'Chain multiple capabilities in a single prompt to get your day started in 30 seconds.',
+        prompts: ['Check my calendar for today, summarize unread emails flagged as important, list my top-priority reminders, check if any cron jobs or background agents ran overnight, and give me a concise daily briefing.']
+      },
+      {
+        icon: '\u{1F4BB}',
+        title: 'Code Review & Refactor',
+        text: 'PRE can read code, analyze patterns, find bugs, and make changes \u2014 all with checkpointed undo.',
+        prompts: ['Read all Python files in this project, identify any security vulnerabilities (SQL injection, XSS, hardcoded secrets), and create a report.', 'Find all functions longer than 50 lines in this repo and suggest how to refactor them.']
+      },
+      {
+        icon: '\u{1F4CB}',
+        title: 'Project Management',
+        text: 'Combine GitHub, Jira, Slack, and file tools for comprehensive project oversight.',
+        prompts: ['Check my GitHub PRs, Jira tickets, and Slack mentions from this week. Create a status report summarizing what I accomplished and what\'s blocking me.', 'Spawn a background agent to audit all open issues in my GitHub repo, categorize them by severity, and create a prioritized action plan.']
+      }
+    ],
+    challenge: 'Create your own morning startup workflow that checks everything you need for your specific job \u2014 calendar, email, project tools, code repos. The best PRE users get their entire morning briefing from a single prompt.'
+  },
+  {
+    id: 'power-workflows-study',
+    title: 'Power Workflows: Study & Research',
+    desc: 'Accelerate learning, research, and knowledge management',
+    xp: 30,
+    badge: 'Research Pro',
+    lessons: [
+      {
+        icon: '\u{1F4DA}',
+        title: 'Deep Research',
+        text: 'Combine sub-agents, web search, RAG, and artifact generation for comprehensive research.',
+        prompts: ['Research the top 3 trends in AI engineering for 2026. Use parallel sub-agents for each topic, then create a professional HTML report with key findings.', 'Index my course notes folder with RAG, then create a study guide for the midterm based on what topics appear most frequently.']
+      },
+      {
+        icon: '\u{1F9E0}',
+        title: 'Spaced Repetition & Study',
+        text: 'Use PRE as a study partner \u2014 create flashcards, quiz yourself, and track your progress.',
+        prompts: ['Read my notes on Chapter 5, identify the 10 most important concepts, and create an interactive quiz artifact with multiple-choice questions.', 'Create a spaced repetition schedule for studying machine learning fundamentals over the next 2 weeks. Save it as a cron-powered reminder system.']
+      },
+      {
+        icon: '\u{1F4DD}',
+        title: 'Note-Taking & Synthesis',
+        text: 'PRE can read papers, summarize findings, cross-reference sources, and create structured documents.',
+        prompts: ['Read all the PDF files in my ~/Research folder, identify common themes, and create a literature review document.', 'Spawn a background agent to read and summarize every article I\'ve bookmarked this month, then create a "weekly discoveries" report.']
+      }
+    ],
+    challenge: 'Pick a topic you need to learn and use PRE\'s full stack: RAG to index source material, sub-agents to research aspects in parallel, memory to track what you\'ve covered, and artifacts to create study materials.'
+  },
+  {
+    id: 'power-workflows-life',
+    title: 'Power Workflows: Life & Productivity',
+    desc: 'Personal automation, health tracking, home management, and creative projects',
+    xp: 30,
+    badge: 'Life Optimizer',
+    lessons: [
+      {
+        icon: '\u{1F3E0}',
+        title: 'Personal Automation',
+        text: 'Automate the tedious parts of daily life \u2014 email triage, bill tracking, appointment management, and more.',
+        prompts: ['Check my email for any bills or invoices, extract the amounts and due dates, create a reminder for each one, and add them to my calendar.', 'Search my Downloads folder for receipts from this month, extract the amounts, and create an expense tracking spreadsheet.']
+      },
+      {
+        icon: '\u{1F3AF}',
+        title: 'Goal Tracking',
+        text: 'Use memory and cron jobs to track long-term goals with regular check-ins.',
+        prompts: ['Remember that my goal is to read 24 books this year. I\'ve read 8 so far. Schedule a weekly check-in every Sunday at 7pm that asks about my reading progress.', 'Create a live dashboard that shows my current goals (from memory), upcoming deadlines (from calendar), and pending tasks (from reminders).']
+      },
+      {
+        icon: '\u{1F3A8}',
+        title: 'Creative Projects',
+        text: 'PRE can help with writing, brainstorming, content creation, and organizing creative work.',
+        prompts: ['I\'m writing a blog post about remote work productivity. Outline 5 key points, research statistics for each with sub-agents, then create a first draft as a Word document.', 'Help me plan a dinner party for 8 people. Check my calendar for a free Saturday, create a menu, generate a shopping list, and set up reminders for prep tasks.']
+      }
+    ],
+    challenge: 'Automate something in your personal life that you\'ve been doing manually. Email triage, expense tracking, goal monitoring, or meal planning. Set it up with a cron job so it runs automatically every day or week.'
+  },
+  {
+    id: 'pre-master',
+    title: 'PRE Master: The Complete Agent',
+    desc: 'Combine every pillar into workflows that no other AI can match',
+    xp: 40,
+    badge: 'PRE Master',
+    lessons: [
+      {
+        icon: '\u{1F3C6}',
+        title: 'The Full Stack',
+        text: 'A PRE Master uses all pillars together: memory for context, RAG for knowledge, routing for efficiency, background agents for scale, calibration for reliability, training export for improvement, and 70+ tools for execution. No other AI \u2014 cloud or local \u2014 offers this combination.',
+        prompts: ['Show me your confidence report, list my active background agents, check my router configuration, and preview my training data stats \u2014 give me a full PRE 2.0 status report.']
+      },
+      {
+        icon: '\u{1F680}',
+        title: 'The Ultimate Workflow',
+        text: 'Combine everything you\'ve learned into a single, powerful workflow.',
+        prompts: ['Morning power-up: Check calendar, triage email, review overnight cron/agent results, show my confidence report, and list any pending reminders. Create a live dashboard artifact with all this data that auto-refreshes every 5 minutes.', 'Full project audit: Index this repo with RAG, spawn a background agent to analyze code quality, check GitHub for open issues, search my memories for past decisions about this project, and create a comprehensive health report.']
+      },
+      {
+        icon: '\u{2B50}',
+        title: 'Share Your Knowledge',
+        text: 'Export your experience as training data to fine-tune your own model. Share custom tools with teammates. Create workflow templates for common tasks.',
+        prompts: ['Export my training data in ChatML format for fine-tuning.', 'List my custom tools \u2014 which ones would be useful for my team?', 'Create a document summarizing my top 5 most-used PRE workflows with step-by-step instructions.']
+      }
+    ],
+    challenge: 'Design a workflow that touches at least 5 different PRE capabilities in a single session. The best PRE users build compound workflows that no other AI can replicate \u2014 because no other AI has this combination of tools, memory, agents, and self-knowledge running on your own hardware.'
+  }
+];
+
+
+const QUIZZES = {
+  'first-chat': [
+    { q: 'What makes PRE fundamentally different from a traditional chatbot?',
+      opts: ['It has a web interface', 'It chains tools autonomously as an agent', 'It uses cloud-based AI', 'It requires a subscription'],
+      correct: 1, explain: 'PRE is an agent, not a chatbot. It autonomously decides which tools to call, reads results, and chains up to 35 tool turns per prompt.' },
+    { q: 'Where does PRE run all its processing by default?',
+      opts: ['In the cloud via API', 'On Anthropic servers', 'Entirely on your local machine', 'Split between local and cloud'],
+      correct: 2, explain: 'PRE is fully local by default. Your data, model inference, and all tools run on your own hardware.' }
+  ],
+  'files': [
+    { q: 'What safety feature protects your files during editing?',
+      opts: ['Cloud backups', 'Checkpointed undo via /undo', 'Read-only mode', 'Version control integration'],
+      correct: 1, explain: 'Every file change is checkpointed, so you can type /undo to revert any modification PRE makes.' },
+    { q: 'What can PRE do with CSV, JSON, and log files?',
+      opts: ['Only read them', 'Read, analyze, transform, and create new ones', 'Only display them in the browser', 'Send them to a cloud service'],
+      correct: 1, explain: 'PRE can read, analyze patterns, transform data, and create new structured files \u2014 all locally.' }
+  ],
+  'native-apps': [
+    { q: 'How does PRE connect to Mail, Calendar, and other native apps?',
+      opts: ['OAuth2 API tokens', 'Direct OS integration \u2014 no API keys needed', 'Browser automation', 'Cloud sync via iCloud'],
+      correct: 1, explain: 'PRE uses direct OS integration (AppleScript, EventKit/Swift) \u2014 zero configuration required.' },
+    { q: 'What is the main advantage of cross-app workflows?',
+      opts: ['Faster internet speed', 'Chain multiple native apps in a single prompt', 'Better security', 'Reduced memory usage'],
+      correct: 1, explain: 'PRE can check your calendar, find related emails, create reminders, and draft notes \u2014 all from one prompt.' }
+  ],
+  'computer-use': [
+    { q: 'How does Computer Use see what is on your screen?',
+      opts: ['Screen recording software', 'Screenshots analyzed by the vision model', 'Browser DOM access', 'Accessibility API only'],
+      correct: 1, explain: 'Computer Use takes screenshots, analyzes them with vision, then clicks and types. Each action returns a fresh screenshot for verification.' },
+    { q: 'What is a recorded workflow?',
+      opts: ['A video tutorial', 'A sequence of Computer Use actions that can be replayed on demand', 'An audio recording', 'A written checklist'],
+      correct: 1, explain: 'Record GUI actions once, then replay them at configurable speed whenever needed \u2014 like a macro for any application.' }
+  ],
+  'memory': [
+    { q: 'What are the four types of persistent memory in PRE?',
+      opts: ['Short-term, long-term, working, episodic', 'User, feedback, project, reference', 'Cache, store, buffer, archive', 'Personal, team, global, system'],
+      correct: 1, explain: 'PRE stores memories as: user (about you), feedback (how to work), project (current context), and reference (where to find things).' },
+    { q: 'How does the experience ledger retrieve relevant past solutions?',
+      opts: ['Keyword matching', 'Chronological order', 'Semantic similarity via embeddings', 'Random sampling'],
+      correct: 2, explain: 'The experience ledger uses nomic-embed-text embeddings to find semantically similar past experiences \u2014 even when the exact words differ.' }
+  ],
+  'rag': [
+    { q: 'What does RAG (Retrieval-Augmented Generation) enable?',
+      opts: ['Random text generation', 'Searching documents by meaning, not just keywords', 'File compression', 'Cloud document sync'],
+      correct: 1, explain: 'RAG splits documents into chunks, generates embeddings, and lets you search by semantic meaning \u2014 finding content even without exact keyword matches.' },
+    { q: 'Where do RAG embeddings run?',
+      opts: ['On OpenAI servers', 'In your web browser', 'Locally via nomic-embed-text', 'On a remote GPU cluster'],
+      correct: 2, explain: 'All RAG processing runs locally using nomic-embed-text. No data leaves your machine.' }
+  ],
+  'scheduling': [
+    { q: 'What types of automated triggers does PRE support?',
+      opts: ['Only time-based cron jobs', 'Cron jobs, file watchers, webhooks, and polling monitors', 'Only email triggers', 'Only manual triggers'],
+      correct: 1, explain: 'PRE supports four trigger types: scheduled cron jobs, file change watchers, incoming webhooks, and periodic polling monitors.' },
+    { q: 'Where can you view execution history for all automated tasks?',
+      opts: ['System logs only', 'The Agent Feed panel in the sidebar', 'A separate web dashboard', 'Email notifications only'],
+      correct: 1, explain: 'The Agent Feed panel shows all cron job, trigger, background agent, and sub-agent execution history.' }
+  ],
+  'sub-agents': [
+    { q: 'How many agents can spawn_multi launch concurrently?',
+      opts: ['2', 'Up to 5', 'Up to 10', 'Unlimited'],
+      correct: 1, explain: 'spawn_multi can launch up to 5 agents in parallel, each with its own session and tool access.' },
+    { q: 'What limits sub-agents compared to background agents?',
+      opts: ['Sub-agents cannot use tools', 'Sub-agents are limited to 10 tool calls', 'Sub-agents require API keys', 'Sub-agents only work on macOS'],
+      correct: 1, explain: 'Sub-agents are designed for focused research and are limited to 10 tool calls. Background agents run until done with no turn limit.' }
+  ],
+  'bg-agents': [
+    { q: 'What happens to a background agent when your laptop sleeps?',
+      opts: ['It crashes and loses progress', 'It pauses and resumes from its last checkpoint on wake', 'It continues running', 'It sends results via email'],
+      correct: 1, explain: 'Smart Interrupt detects sleep, pauses agents, health-checks Ollama on wake, then resumes from the last turn-level checkpoint.' },
+    { q: 'What enables background agents to survive crashes and reboots?',
+      opts: ['Cloud backup', 'Disk persistence + turn-level checkpointing', 'Database transactions', 'Process forking'],
+      correct: 1, explain: 'Agent state is saved to disk on every change. Checkpoints record completed turns. On restart, agents resume from their last checkpoint.' }
+  ],
+  'router': [
+    { q: 'How does the multi-model router classify messages?',
+      opts: ['By message length', 'By complexity into fast/standard/frontier tiers', 'By language', 'By time of day'],
+      correct: 1, explain: 'The router analyzes each message in under 100ms and routes it to the optimal model tier based on complexity.' },
+    { q: 'What advantage does per-message routing give PRE over cloud agents?',
+      opts: ['Faster internet', 'Uses the right model size per query \u2014 saving tokens and time', 'Better UI', 'More languages'],
+      correct: 1, explain: 'No cloud agent routes per-message. PRE adapts: fast for simple queries, full power for complex reasoning.' }
+  ],
+  'calibration': [
+    { q: 'How many tool categories does the calibration system track?',
+      opts: ['5', '8', '12', '20'],
+      correct: 2, explain: 'Calibration tracks 12 categories: file_ops, bash, web, memory, code, calendar, email, cloud, image, documents, rag, and computer.' },
+    { q: 'How are user corrections weighted in confidence scoring?',
+      opts: ['Same as successes', '2x penalty weight', '0.5x weight', 'They are ignored'],
+      correct: 1, explain: 'Corrections are penalized at 2x weight because a caught mistake is more informative than a silent success.' }
+  ],
+  'training': [
+    { q: 'What fine-tuning export formats does PRE support?',
+      opts: ['Only JSON', 'ChatML, Alpaca, ShareGPT, and DPO', 'CSV and XML', 'Only plain text'],
+      correct: 1, explain: 'PRE exports in four standard formats: ChatML (OpenAI), Alpaca (instruction tuning), ShareGPT (multi-turn), and DPO (preference pairs).' },
+    { q: 'What quality filters are applied before training data export?',
+      opts: ['No filtering', 'Min 2 tool calls, 50+ char responses, <30% error rate', 'Only sessions longer than 1 hour', 'Manual human review'],
+      correct: 1, explain: 'Quality filtering ensures training data only includes substantive interactions with meaningful tool usage and low error rates.' }
+  ],
+  'skills': [
+    { q: 'What are custom virtual tools?',
+      opts: ['Pre-installed system commands', 'Reusable parameterized tools from prompt templates or workflows', 'Third-party plugins', 'Browser extensions'],
+      correct: 1, explain: 'Custom virtual tools let you create reusable, parameterized tools that appear as custom_<name> in the tool list.' },
+    { q: 'What is progressive tool disclosure?',
+      opts: ['Showing all tools at once', 'Loading only core tools by default, activating others on demand', 'Hiding tools from the user', 'Gradually teaching tools'],
+      correct: 1, explain: 'PRE loads ~20 core tools by default. When you mention email, cloud services, etc., relevant tool domains activate automatically.' }
+  ],
+  'remote-providers': [
+    { q: 'When using a remote model provider, what stays local?',
+      opts: ['Nothing \u2014 everything goes to the cloud', 'Only the UI', 'All tools, memory, data, and embeddings', 'Only the chat history'],
+      correct: 2, explain: 'With remote providers, only model inference goes to the cloud. All 70+ tools, memory, RAG, and data remain on your machine.' },
+    { q: 'What cost safety measures does PRE apply for remote providers?',
+      opts: ['No safeguards', 'max_tokens cap per request and no auto-retry on rate limits', 'Daily spending limits', 'Automatic provider switching'],
+      correct: 1, explain: 'Every remote request is capped to your configured max_tokens. Rate limit errors surface to you rather than auto-retrying.' }
+  ],
+  'cloud': [
+    { q: 'Where are cloud integration credentials stored?',
+      opts: ['In your browser cookies', 'On the cloud service servers', 'Locally in ~/.pre/connections.json', 'In environment variables only'],
+      correct: 2, explain: 'All credentials live in ~/.pre/connections.json on your machine. Never exposed to the browser or sent anywhere except the target service.' },
+    { q: 'How many cloud services can PRE integrate with?',
+      opts: ['5', '10', '16', '25'],
+      correct: 2, explain: 'PRE integrates with 16 services: GitHub, Jira, Confluence, Slack, Gmail, Google Drive/Docs, Smartsheet, SharePoint, Linear, Zoom, Figma, Asana, Dynamics 365, Telegram, and Brave Search.' }
+  ],
+  'frontier-delegation': [
+    { q: 'What is MCP server mode?',
+      opts: ['A debugging interface', 'PRE exposes itself so frontier models can delegate tool execution to it', 'A cloud backup service', 'A model training pipeline'],
+      correct: 1, explain: 'In MCP server mode, frontier models like Claude can delegate execution-heavy tasks to PRE. The frontier model thinks, PRE acts.' },
+    { q: 'How does frontier delegation reduce costs?',
+      opts: ['Using a cheaper AI model', 'Tool execution runs on local hardware instead of consuming cloud tokens', 'Batch processing discounts', 'Free tier usage'],
+      correct: 1, explain: 'A 15-turn tool loop that would cost ~$2 in Claude tokens runs free on your local hardware.' }
+  ],
+  'live-dashboards': [
+    { q: 'How do live artifacts get current data?',
+      opts: ['Manual refresh by the user', 'WebSocket push only', 'JavaScript fetch() to PRE API endpoints with auto-refresh', 'Polling the filesystem directly'],
+      correct: 2, explain: 'Live artifacts use fetch() to call PRE REST API endpoints and auto-refresh on a configurable timer.' },
+    { q: 'What makes a live dashboard different from a static artifact?',
+      opts: ['Better styling', 'Auto-refresh on a timer with real-time data', 'Larger file size', 'Requires internet'],
+      correct: 1, explain: 'Live dashboards use setInterval to auto-refresh data, keeping your command center always current.' }
+  ],
+  'artifacts': [
+    { q: 'What document export formats does PRE support?',
+      opts: ['Only PDF', 'DOCX, XLSX, PDF, TXT, CSV, and HTML', 'Only HTML', 'Only plain text'],
+      correct: 1, explain: 'PRE generates Word, Excel, PDF, plain text, CSV, and standalone HTML documents \u2014 all locally.' },
+    { q: 'How does local image generation work in PRE?',
+      opts: ['DALL-E API', 'ComfyUI on Apple Silicon', 'Stable Diffusion cloud API', 'Browser-based canvas'],
+      correct: 1, explain: 'PRE uses ComfyUI with Juggernaut XL or SDXL Turbo on Apple Silicon for fully local image generation.' }
+  ],
+  'steer': [
+    { q: 'How do you correct the agent while it is still working?',
+      opts: ['Stop it and start over', 'Type a note and press Enter — it steers on the next step', 'Edit the previous message', 'You cannot until it finishes'],
+      correct: 1, explain: 'While the agent runs, typing in the chat box sends a mid-flight steer that is injected on its next turn — no abort or restart.' },
+    { q: 'What does the Live Plan panel show?',
+      opts: ['A list of installed models', 'The agent’s plan + constraints ticking off live, editable to steer', 'Your chat history', 'System resource usage'],
+      correct: 1, explain: 'Live Plan surfaces the agent’s plan and hard constraints as a checklist that updates in real time, and you can edit it to steer the task (requires PRE_TASK_STATE=1).' },
+    { q: 'When does PRE return an interactive (searchable/sortable) table?',
+      opts: ['Only when you ask for HTML', 'When the answer is naturally a list/table with several rows', 'Never — it always uses prose', 'Only for image results'],
+      correct: 1, explain: 'For tabular answers (files, search results, comparisons) PRE uses data_view to return a table you can filter and sort in place.' }
+  ],
+  'voice': [
+    { q: 'What handles speech-to-text in PRE?',
+      opts: ['Google Speech API', 'Apple Siri', 'Local Whisper (openai-whisper)', 'Browser Web Speech API'],
+      correct: 2, explain: 'PRE uses the open-source Whisper model running locally. No audio data leaves your machine.' },
+    { q: 'Does any audio data leave your machine during voice input?',
+      opts: ['Yes, it goes to OpenAI', 'Yes, it goes to Apple', 'No \u2014 all processing is completely local', 'Only metadata is sent'],
+      correct: 2, explain: 'Both STT (Whisper) and TTS (macOS say) run entirely on your hardware. Zero audio data is transmitted.' }
+  ],
+  'argus': [
+    { q: 'What does the Argus companion do?',
+      opts: ['Manages file backups', 'Observes tool calls in real-time and provides insights', 'Handles authentication', 'Monitors network traffic'],
+      correct: 1, explain: 'Argus watches every tool call as it happens, diagnoses errors, relates successes to goals, and spots cross-event patterns.' },
+    { q: 'Can you interact with Argus observations?',
+      opts: ['No, they are read-only', 'Yes \u2014 reply to reactions for threaded sub-conversations', 'Only through the settings panel', 'Only via command line'],
+      correct: 1, explain: 'Hover over any Argus reaction to reveal a reply button. Click it to start a micro-conversation about the observation.' }
+  ],
+  'monitor': [
+    { q: 'What are hooks in PRE?',
+      opts: ['Git pre-commit hooks', 'Shell commands that run before/after any tool execution', 'JavaScript event listeners', 'Keyboard shortcuts'],
+      correct: 1, explain: 'Hooks are configurable shell commands triggered before or after any tool call \u2014 useful for audit logging, safety, or automation.' },
+    { q: 'How many lines of output can each background monitor capture?',
+      opts: ['50', '100', '500', 'Unlimited'],
+      correct: 2, explain: 'Each monitor captures up to 500 lines of stdout/stderr from background processes.' }
+  ],
+  'power-workflows-work': [
+    { q: 'What makes PRE morning startup workflows powerful?',
+      opts: ['It only checks email', 'It chains calendar, email, reminders, and agent results in one prompt', 'It requires manual configuration each morning', 'It only works on weekdays'],
+      correct: 1, explain: 'A single prompt can check calendar, triage email, review overnight agent results, and produce a concise briefing.' },
+    { q: 'How does PRE assist with cross-tool project management?',
+      opts: ['It only works with GitHub', 'It combines GitHub, Jira, Slack, and file tools in cross-service workflows', 'It requires a separate plugin', 'It only generates reports'],
+      correct: 1, explain: 'PRE can pull data from GitHub, Jira, Slack, and your filesystem in a single conversation for comprehensive status reports.' }
+  ],
+  'power-workflows-study': [
+    { q: 'How can PRE create a spaced repetition study system?',
+      opts: ['It cannot \u2014 you need a dedicated app', 'Flashcards + quizzes + cron-powered reminder schedules', 'By connecting to Anki cloud API', 'Only through manual note-taking'],
+      correct: 1, explain: 'PRE can create interactive quizzes, generate flashcards, and set up cron-powered reminders on a spaced repetition schedule.' },
+    { q: 'What is the most effective way to use RAG for studying?',
+      opts: ['Index social media', 'Index course materials and ask conceptual questions', 'Only use it for keyword search', 'RAG does not help with studying'],
+      correct: 1, explain: 'Index course notes and papers, then ask conceptual questions. RAG finds relevant content by meaning across all your materials.' }
+  ],
+  'power-workflows-life': [
+    { q: 'How does PRE help track long-term goals?',
+      opts: ['It does not \u2014 use a dedicated app', 'Memory stores goals + cron jobs provide regular check-ins', 'By connecting to fitness trackers', 'Only through manual journaling'],
+      correct: 1, explain: 'Store goals in memory, then schedule cron jobs for regular check-ins. PRE remembers goals across sessions and can create live dashboards.' },
+    { q: 'What makes PRE personal automation unique compared to cloud services?',
+      opts: ['Better UI design', 'Chains native apps + file tools + scheduling, all running locally', 'More integrations available', 'Faster processing speed'],
+      correct: 1, explain: 'PRE combines native app control, file manipulation, scheduling, and memory in a locally-running agent. No data leaves your machine.' }
+  ],
+  'pre-master': [
+    { q: 'What combination makes PRE 2.0 unique among all AI agents?',
+      opts: ['Just a large context window', 'Memory + RAG + routing + background agents + calibration + training export + 70+ tools, all local', 'A better language model', 'Cloud integration count'],
+      correct: 1, explain: 'No other agent combines persistent memory, RAG, per-message routing, autonomous background agents, calibrated self-knowledge, training export, and 70+ tools on your own hardware.' },
+    { q: 'What is the closed-loop learning cycle in PRE?',
+      opts: ['Reading documentation then asking questions', 'Use PRE \u2192 calibration tracks outcomes \u2192 export training data \u2192 fine-tune LoRA \u2192 run locally', 'Install updates then restart', 'Submit feedback then wait for patch'],
+      correct: 1, explain: 'This is the loop no cloud AI provides: your usage generates training data. Export it, fine-tune a personal LoRA, and run it locally. Your experience improves YOUR model.' }
+  ]
+};
+
+const FINAL_EXAM = [
+  { q: 'How many tools does PRE 2.0 provide?',
+    opts: ['About 20', 'About 40', '70+', 'Over 200'],
+    correct: 2, explain: 'PRE 2.0 includes 70+ tools spanning file operations, native apps, cloud integrations, desktop automation, memory, RAG, and more.' },
+  { q: 'What are the three pillars of PRE 2.0?',
+    opts: ['Speed, Security, Simplicity', 'Multi-Model Router, Background Agents, Learning from Experience', 'Cloud, Local, Hybrid', 'Memory, Tools, Agents'],
+    correct: 1, explain: 'The three pillars: Multi-Model Router (intelligent routing), Background Agents (autonomous with Smart Interrupt), and Learning from Experience (calibration + training export).' },
+  { q: 'Where does PRE store all of its data by default?',
+    opts: ['In the cloud', 'In the browser', 'Locally in ~/.pre/', 'In a database server'],
+    correct: 2, explain: 'All PRE data \u2014 sessions, memory, artifacts, credentials, indexes, agent state \u2014 lives in ~/.pre/ on your machine.' },
+  { q: 'What model does PRE use for generating embeddings?',
+    opts: ['GPT-4', 'pre-gemma4', 'nomic-embed-text', 'BERT'],
+    correct: 2, explain: 'nomic-embed-text generates 768-dimensional embeddings for memory ranking, RAG search, and experience ledger retrieval \u2014 all locally.' },
+  { q: 'How does Smart Interrupt enable background agent resilience?',
+    opts: ['Cloud backup and restore', 'Disk persistence + turn-level checkpointing + sleep/wake detection', 'Process forking across machines', 'Real-time replication'],
+    correct: 1, explain: 'Smart Interrupt: agent state persisted to disk on every change, per-turn checkpoints for resumption, and a drift-based sleep detector that pauses/resumes agents.' },
+  { q: 'What makes PRE training data export unique compared to cloud AI?',
+    opts: ['Better file format', 'Your data trains YOUR model, not the provider model', 'Faster export speed', 'Larger dataset size'],
+    correct: 1, explain: 'When you use ChatGPT, your conversations improve OpenAI models. With PRE, you export your own training data and fine-tune YOUR personal model.' },
+  { q: 'What is the maximum number of tool turns PRE can execute per prompt?',
+    opts: ['5', '10', '35', '100'],
+    correct: 2, explain: 'PRE supports up to 35 autonomous tool turns per prompt, allowing complex multi-step workflows without human intervention.' },
+  { q: 'What streaming protocol does the local Ollama connection use?',
+    opts: ['WebSocket', 'Server-Sent Events (SSE)', 'NDJSON (newline-delimited JSON)', 'gRPC'],
+    correct: 2, explain: 'Ollama uses NDJSON streaming. Remote OpenAI-compatible providers use SSE. PRE handles both transparently.' },
+  { q: 'How does the confirmation system protect you from dangerous actions?',
+    opts: ['It blocks all tool calls', 'Specific tools and actions require explicit user approval before execution', 'It runs in read-only mode', 'It sends notifications to your phone'],
+    correct: 1, explain: 'CONFIRM_TOOLS always require approval. CONFIRM_ACTIONS provide action-level gates for dangerous operations like sending email or deleting events.' },
+  { q: 'What is the base model that powers PRE?',
+    opts: ['GPT-4o', 'Claude 3.5 Sonnet', 'Gemma 4 26B-A4B (pre-gemma4)', 'Llama 3 70B'],
+    correct: 2, explain: 'PRE runs on pre-gemma4, built on Google Gemma 4 26B-A4B MoE with auto-selected quantization based on available VRAM.' }
+];
+
+const BADGES_DEF = MODULES.map(m => ({ id: m.id, name: m.badge }));
+const TOTAL_XP = MODULES.reduce((s, m) => s + m.xp, 0);
+const STORAGE_KEY = 'pre-tutorial-progress';
+
+function loadProgress() {
+  try { return JSON.parse(localStorage.getItem(STORAGE_KEY)) || {}; } catch { return {}; }
+}
+function saveProgress(p) { localStorage.setItem(STORAGE_KEY, JSON.stringify(p)); }
+
+function getQuizPassedSet() {
+  const p = loadProgress();
+  return new Set(p.quizPassed || []);
+}
+function markQuizPassed(moduleId) {
+  const p = loadProgress();
+  if (!p.quizPassed) p.quizPassed = [];
+  if (!p.quizPassed.includes(moduleId)) { p.quizPassed.push(moduleId); saveProgress(p); }
+}
+function isFinalPassed() { return loadProgress().finalPassed === true; }
+function getFinalScore() { return loadProgress().finalScore || 0; }
+function markFinalPassed(score) {
+  const p = loadProgress(); p.finalPassed = true; p.finalScore = score; saveProgress(p);
+}
+
+function getCompletedSet() {
+  const p = loadProgress();
+  return new Set(p.completed || []);
+}
+
+function markCompleted(moduleId) {
+  const p = loadProgress();
+  if (!p.completed) p.completed = [];
+  if (!p.completed.includes(moduleId)) {
+    p.completed.push(moduleId);
+    saveProgress(p);
+  }
+}
+
+function resetProgress() {
+  if (!confirm('Reset all progress including quizzes and certification? This cannot be undone.')) return;
+  localStorage.removeItem(STORAGE_KEY);
+  document.getElementById('graduation-overlay').style.display = 'none';
+  render();
+}
+
+function render() {
+  const completed = getCompletedSet();
+  const completedCount = completed.size;
+  const earnedXP = MODULES.filter(m => completed.has(m.id)).reduce((s, m) => s + m.xp, 0);
+
+  // Progress bar
+  const qpSet = getQuizPassedSet();
+  document.getElementById('progress-label').textContent = `${completedCount}/${MODULES.length} modules \u00B7 ${qpSet.size}/${MODULES.length} quizzes`;
+  document.getElementById('xp-label').textContent = `${earnedXP} XP`;
+  document.getElementById('progress-fill').style.width = `${(completedCount / MODULES.length) * 100}%`;
+
+  // Badges
+  const badgesEl = document.getElementById('badges');
+  badgesEl.innerHTML = BADGES_DEF.map(b =>
+    `<span class="badge ${completed.has(b.id) ? 'earned' : ''}">${completed.has(b.id) ? '\u2B50 ' : ''}${b.name}</span>`
+  ).join('');
+
+  if (isFinalPassed()) badgesEl.innerHTML += '<span class="badge graduate earned">\u2B50 Academy Graduate</span>';
+
+  // Modules
+  const container = document.getElementById('modules');
+  container.innerHTML = MODULES.map((m, i) => {
+    const done = completed.has(m.id);
+    return `
+      <div class="module ${done ? 'completed' : ''}" id="mod-${m.id}">
+        <div class="module-header" onclick="toggleModule('${m.id}')">
+          <div class="module-number"><span>${i + 1}</span></div>
+          <div class="module-info">
+            <div class="module-title">${m.title}</div>
+            <div class="module-desc">${m.desc}</div>
+          </div>
+          <span class="module-xp">${done ? '\u2713' : '+'} ${m.xp} XP</span>
+          <svg class="module-chevron" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="6 9 12 15 18 9"/></svg>
+        </div>
+        <div class="module-body">
+          <div class="module-body-inner">
+            ${m.lessons.map(l => `
+              <div class="lesson">
+                <div class="lesson-title"><span class="icon">${l.icon}</span> ${l.title}</div>
+                <p>${l.text}</p>
+                ${l.prompts.map(p => `
+                  <div class="try-prompt" onclick="copyPrompt(this)" title="Click to copy">
+                    <span class="tag">Try it</span>
+                    <code>${escapeHtml(p)}</code>
+                  </div>
+                `).join('')}
+              </div>
+            `).join('')}
+            ${m.challenge ? `
+              <div class="challenge">
+                <div class="challenge-title">\u{1F3C6} Challenge</div>
+                <p>${m.challenge}</p>
+              </div>
+            ` : ''}
+            ${renderQuiz(m.id, qpSet.has(m.id))}
+            <button class="complete-btn ${done ? 'done' : (qpSet.has(m.id) ? 'ready' : 'locked')}"
+              onclick="${done ? '' : (qpSet.has(m.id) ? `completeModule('${m.id}')` : '')}"
+              ${!done && !qpSet.has(m.id) ? 'disabled' : ''}>
+              ${done ? '\u2713 Completed' : (qpSet.has(m.id) ? '\u{1F3AF} Mark as Complete' : '\u{1F512} Pass quiz to unlock')}
+            </button>
+          </div>
+        </div>
+      </div>
+    `;
+  }).join('');
+
+  // Reset
+  if (!document.getElementById('reset-wrap')) {
+    const reset = document.createElement('div');
+    reset.id = 'reset-wrap';
+    reset.className = 'reset-wrap';
+    reset.innerHTML = `<button class="reset-link" onclick="resetProgress()">Reset all progress</button>`;
+    container.appendChild(reset);
+  }
+
+  // Final assessment section
+  renderFinalAssessment(container, completedCount === MODULES.length);
+
+  // Graduation
+  if (isFinalPassed() && !loadProgress()._gradShown) {
+    const p = loadProgress(); p._gradShown = true; saveProgress(p);
+    setTimeout(() => showGraduation(), 500);
+  }
+}
+
+function toggleModule(id) {
+  const el = document.getElementById('mod-' + id);
+  if (el.classList.contains('open')) {
+    el.classList.remove('open');
+  } else {
+    // Close others
+    document.querySelectorAll('.module.open').forEach(m => m.classList.remove('open'));
+    el.classList.add('open');
+    setTimeout(() => el.scrollIntoView({ behavior: 'smooth', block: 'nearest' }), 100);
+  }
+}
+
+function completeModule(id) {
+  if (!getQuizPassedSet().has(id)) return; // quiz gate
+  markCompleted(id);
+  render();
+  setTimeout(() => {
+    const el = document.getElementById('mod-' + id);
+    if (el) el.classList.add('open');
+  }, 50);
+  miniConfetti();
+}
+
+function copyPrompt(el) {
+  const code = el.querySelector('code');
+  if (code) {
+    navigator.clipboard.writeText(code.textContent).then(() => {
+      const tag = el.querySelector('.tag');
+      const orig = tag.textContent;
+      tag.textContent = 'Copied!';
+      tag.style.background = '#dcfce7';
+      tag.style.color = '#16a34a';
+      setTimeout(() => {
+        tag.textContent = orig;
+        tag.style.background = '';
+        tag.style.color = '';
+      }, 1500);
+    });
+  }
+}
+
+function escapeHtml(str) {
+  const d = document.createElement('div');
+  d.textContent = str;
+  return d.innerHTML;
+}
+
+// ── Confetti ──
+function launchConfetti() {
+  const canvas = document.getElementById('confetti');
+  const ctx = canvas.getContext('2d');
+  canvas.width = window.innerWidth;
+  canvas.height = window.innerHeight;
+  const particles = [];
+  const colors = ['#2563eb', '#7c3aed', '#16a34a', '#eab308', '#dc2626', '#f97316'];
+  for (let i = 0; i < 120; i++) {
+    particles.push({
+      x: Math.random() * canvas.width,
+      y: Math.random() * canvas.height - canvas.height,
+      w: Math.random() * 8 + 4,
+      h: Math.random() * 6 + 3,
+      color: colors[Math.floor(Math.random() * colors.length)],
+      vx: (Math.random() - 0.5) * 3,
+      vy: Math.random() * 4 + 2,
+      rot: Math.random() * 360,
+      rotV: (Math.random() - 0.5) * 10,
+    });
+  }
+  let frame = 0;
+  function draw() {
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    let alive = false;
+    for (const p of particles) {
+      p.x += p.vx;
+      p.y += p.vy;
+      p.rot += p.rotV;
+      p.vy += 0.05;
+      if (p.y < canvas.height + 20) alive = true;
+      ctx.save();
+      ctx.translate(p.x, p.y);
+      ctx.rotate((p.rot * Math.PI) / 180);
+      ctx.fillStyle = p.color;
+      ctx.fillRect(-p.w / 2, -p.h / 2, p.w, p.h);
+      ctx.restore();
+    }
+    frame++;
+    if (alive && frame < 300) requestAnimationFrame(draw);
+    else ctx.clearRect(0, 0, canvas.width, canvas.height);
+  }
+  draw();
+}
+
+function miniConfetti() {
+  const canvas = document.getElementById('confetti');
+  const ctx = canvas.getContext('2d');
+  canvas.width = window.innerWidth;
+  canvas.height = window.innerHeight;
+  const particles = [];
+  const colors = ['#2563eb', '#7c3aed', '#eab308', '#16a34a'];
+  const cx = canvas.width / 2;
+  for (let i = 0; i < 30; i++) {
+    particles.push({
+      x: cx + (Math.random() - 0.5) * 200,
+      y: 120,
+      w: Math.random() * 6 + 3,
+      h: Math.random() * 4 + 2,
+      color: colors[Math.floor(Math.random() * colors.length)],
+      vx: (Math.random() - 0.5) * 6,
+      vy: -(Math.random() * 6 + 2),
+      rot: Math.random() * 360,
+      rotV: (Math.random() - 0.5) * 15,
+    });
+  }
+  let frame = 0;
+  function draw() {
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    let alive = false;
+    for (const p of particles) {
+      p.x += p.vx;
+      p.y += p.vy;
+      p.vy += 0.2;
+      p.rot += p.rotV;
+      if (p.y < canvas.height + 20) alive = true;
+      ctx.save();
+      ctx.translate(p.x, p.y);
+      ctx.rotate((p.rot * Math.PI) / 180);
+      ctx.fillStyle = p.color;
+      ctx.globalAlpha = Math.max(0, 1 - frame / 60);
+      ctx.fillRect(-p.w / 2, -p.h / 2, p.w, p.h);
+      ctx.restore();
+    }
+    frame++;
+    if (alive && frame < 80) requestAnimationFrame(draw);
+    else ctx.clearRect(0, 0, canvas.width, canvas.height);
+  }
+  draw();
+}
+
+
+// ── Quiz rendering & logic ──
+function renderQuiz(moduleId, passed) {
+  const quiz = QUIZZES[moduleId];
+  if (!quiz) return '';
+  if (passed) {
+    return '<div class="quiz"><div class="quiz-title">\u{1F4DD} Knowledge Check</div><div class="quiz-passed-msg">\u2713 All questions answered correctly</div></div>';
+  }
+  let h = '<div class="quiz"><div class="quiz-title">\u{1F4DD} Knowledge Check</div>';
+  quiz.forEach((q, qi) => {
+    h += '<div class="quiz-q">' + (qi + 1) + '. ' + escapeHtml(q.q) + '</div>';
+    h += '<div class="quiz-opts" id="qo-' + moduleId + '-' + qi + '">';
+    q.opts.forEach((opt, oi) => {
+      h += '<label class="quiz-opt" id="qopt-' + moduleId + '-' + qi + '-' + oi + '"><input type="radio" name="q-' + moduleId + '-' + qi + '" value="' + oi + '"><span>' + escapeHtml(opt) + '</span></label>';
+    });
+    h += '</div>';
+    h += '<div class="quiz-explain" id="qe-' + moduleId + '-' + qi + '" style="display:none"></div>';
+  });
+  h += '<button class="quiz-btn" onclick="checkQuiz(\'' + moduleId + '\')">Check Answers</button>';
+  h += '<div id="qr-' + moduleId + '" style="margin-top:8px"></div>';
+  h += '</div>';
+  return h;
+}
+
+function checkQuiz(moduleId) {
+  const quiz = QUIZZES[moduleId];
+  if (!quiz) return;
+  let allCorrect = true;
+  let allAnswered = true;
+  quiz.forEach((q, qi) => {
+    const radios = document.querySelectorAll('input[name="q-' + moduleId + '-' + qi + '"]');
+    let selected = -1;
+    radios.forEach((r, ri) => { if (r.checked) selected = ri; });
+    if (selected === -1) { allAnswered = false; return; }
+    const opts = document.querySelectorAll('#qo-' + moduleId + '-' + qi + ' .quiz-opt');
+    opts.forEach((o, oi) => {
+      o.classList.remove('correct', 'wrong', 'reveal-correct');
+      if (oi === selected && oi === q.correct) o.classList.add('correct');
+      else if (oi === selected && oi !== q.correct) o.classList.add('wrong');
+      else if (oi === q.correct && selected !== q.correct) o.classList.add('reveal-correct');
+    });
+    const explainEl = document.getElementById('qe-' + moduleId + '-' + qi);
+    explainEl.textContent = q.explain;
+    explainEl.style.display = 'block';
+    if (selected !== q.correct) allCorrect = false;
+  });
+  const resultEl = document.getElementById('qr-' + moduleId);
+  if (!allAnswered) {
+    resultEl.innerHTML = '<span style="color:var(--warning);font-size:0.83rem;font-weight:600">Please answer all questions.</span>';
+    return;
+  }
+  if (allCorrect) {
+    resultEl.innerHTML = '<span style="color:var(--success);font-size:0.83rem;font-weight:600">\u2713 Perfect! Quiz passed.</span>';
+    markQuizPassed(moduleId);
+    setTimeout(() => render(), 800);
+    setTimeout(() => {
+      const el = document.getElementById('mod-' + moduleId);
+      if (el) el.classList.add('open');
+    }, 850);
+    miniConfetti();
+  } else {
+    resultEl.innerHTML = '<span style="color:var(--danger);font-size:0.83rem;font-weight:600">Some answers are incorrect. Review the explanations and try again.</span>';
+  }
+}
+
+// ── Final Assessment ──
+function renderFinalAssessment(container, allModulesComplete) {
+  let existing = document.getElementById('final-assessment');
+  if (existing) existing.remove();
+
+  const div = document.createElement('div');
+  div.id = 'final-assessment';
+
+  if (isFinalPassed()) {
+    div.className = 'final-section';
+    div.innerHTML = '<h3>\u{1F3C6} Final Assessment</h3><div class="final-score pass">\u2713 Passed with ' + getFinalScore() + '/10 \u2014 Academy Graduate!</div><p>You have earned your PRE 2.0 Academy certification.</p><button class="quiz-btn" onclick="showGraduation()">View Certificate</button>';
+    container.appendChild(div);
+    return;
+  }
+
+  if (!allModulesComplete) {
+    div.className = 'final-section locked';
+    div.innerHTML = '<h3>Final Assessment</h3><p>Complete all ' + MODULES.length + ' modules and pass their quizzes to unlock the final exam.<br>Score 8/10 or higher to earn your PRE 2.0 Academy Graduate certification.</p>';
+    container.appendChild(div);
+    return;
+  }
+
+  // Check that all quizzes are passed too
+  const qpSet = getQuizPassedSet();
+  if (qpSet.size < MODULES.length) {
+    div.className = 'final-section locked';
+    div.innerHTML = '<h3>Final Assessment</h3><p>You have completed all modules, but ' + (MODULES.length - qpSet.size) + ' quiz(es) still need to be passed.<br>Pass all quizzes to unlock the final exam.</p>';
+    container.appendChild(div);
+    return;
+  }
+
+  div.className = 'final-section';
+  let h = '<h3>\u{1F3C6} Final Assessment</h3><p>Answer 10 questions spanning all tracks. Score 8/10 to graduate.</p><div class="final-quiz">';
+  FINAL_EXAM.forEach((q, qi) => {
+    h += '<div style="margin-bottom:16px"><div class="quiz-q">' + (qi + 1) + '. ' + escapeHtml(q.q) + '</div>';
+    h += '<div class="quiz-opts" id="fe-opts-' + qi + '">';
+    q.opts.forEach((opt, oi) => {
+      h += '<label class="quiz-opt" id="fe-opt-' + qi + '-' + oi + '"><input type="radio" name="fe-' + qi + '" value="' + oi + '"><span>' + escapeHtml(opt) + '</span></label>';
+    });
+    h += '</div><div class="quiz-explain" id="fe-ex-' + qi + '" style="display:none"></div></div>';
+  });
+  h += '<button class="quiz-btn" onclick="submitFinalExam()" style="margin-top:8px">Submit Final Exam</button>';
+  h += '<div id="fe-result" style="margin-top:12px"></div>';
+  h += '</div>';
+  div.innerHTML = h;
+  container.appendChild(div);
+}
+
+function submitFinalExam() {
+  let score = 0;
+  let allAnswered = true;
+  FINAL_EXAM.forEach((q, qi) => {
+    const radios = document.querySelectorAll('input[name="fe-' + qi + '"]');
+    let selected = -1;
+    radios.forEach((r, ri) => { if (r.checked) selected = ri; });
+    if (selected === -1) { allAnswered = false; return; }
+    const opts = document.querySelectorAll('#fe-opts-' + qi + ' .quiz-opt');
+    opts.forEach((o, oi) => {
+      o.classList.remove('correct', 'wrong', 'reveal-correct');
+      if (oi === selected && oi === q.correct) o.classList.add('correct');
+      else if (oi === selected) o.classList.add('wrong');
+      else if (oi === q.correct && selected !== q.correct) o.classList.add('reveal-correct');
+    });
+    const explainEl = document.getElementById('fe-ex-' + qi);
+    explainEl.textContent = q.explain;
+    explainEl.style.display = 'block';
+    if (selected === q.correct) score++;
+  });
+  const resultEl = document.getElementById('fe-result');
+  if (!allAnswered) {
+    resultEl.innerHTML = '<span style="color:var(--warning);font-weight:600">Please answer all 10 questions.</span>';
+    return;
+  }
+  if (score >= 8) {
+    resultEl.innerHTML = '<div class="final-score pass">\u{1F389} ' + score + '/10 \u2014 You passed! Welcome, Academy Graduate.</div>';
+    markFinalPassed(score);
+    setTimeout(() => {
+      render();
+      showGraduation();
+    }, 1200);
+    launchConfetti();
+  } else {
+    resultEl.innerHTML = '<div class="final-score fail">' + score + '/10 \u2014 You need 8/10 to pass. Review the explanations and try again.</div><button class="quiz-btn" style="margin-top:12px" onclick="retryFinalExam()">Retry Exam</button>';
+  }
+}
+
+function retryFinalExam() {
+  FINAL_EXAM.forEach((q, qi) => {
+    const radios = document.querySelectorAll('input[name="fe-' + qi + '"]');
+    radios.forEach(r => { r.checked = false; });
+    const opts = document.querySelectorAll('#fe-opts-' + qi + ' .quiz-opt');
+    opts.forEach(o => { o.classList.remove('correct', 'wrong', 'reveal-correct'); });
+    const ex = document.getElementById('fe-ex-' + qi);
+    if (ex) ex.style.display = 'none';
+  });
+  document.getElementById('fe-result').innerHTML = '';
+  document.getElementById('final-assessment').scrollIntoView({ behavior: 'smooth' });
+}
+
+// ── Graduation ceremony ──
+function showGraduation() {
+  const overlay = document.getElementById('graduation-overlay');
+  overlay.style.display = 'block';
+  const statsEl = document.getElementById('grad-stats');
+  const earned = MODULES.reduce((s, m) => s + m.xp, 0);
+  statsEl.innerHTML = '<div class="grad-stat"><span class="grad-stat-value">' + earned + '</span><span class="grad-stat-label">Total XP</span></div>'
+    + '<div class="grad-stat"><span class="grad-stat-value">' + MODULES.length + '/' + MODULES.length + '</span><span class="grad-stat-label">Modules</span></div>'
+    + '<div class="grad-stat"><span class="grad-stat-value">' + getFinalScore() + '/10</span><span class="grad-stat-label">Final Exam</span></div>';
+  setTimeout(() => launchConfetti(), 1000);
+}
+
+function dismissGraduation() {
+  document.getElementById('graduation-overlay').style.display = 'none';
+}
+
+
+render();
+</script>
+</body>
+</html>

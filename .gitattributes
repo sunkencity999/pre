@@ -1,0 +1,18 @@
+# Line endings that the scripts depend on, whatever the checkout settings are.
+#
+# cmd.exe misreads labels and blocks in batch files with Unix line endings;
+# bash refuses scripts with Windows ones (a clone on Windows that is then used
+# from WSL or Docker would otherwise carry CRLF into every .sh file).
+*.cmd           text eol=crlf
+*.bat           text eol=crlf
+*.sh            text eol=lf
+*.command       text eol=lf
+*.desktop       text eol=lf
+engine/pre-launch text eol=lf
+web/launchers/macos/*/Contents/MacOS/* text eol=lf
+*.py            text eol=lf
+
+# Icons are pictures, whatever their first bytes look like.
+*.ico           binary
+*.icns          binary
+*.png           binary

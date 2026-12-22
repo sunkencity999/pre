@@ -1,0 +1,719 @@
+/* ── Checkride ──────────────────────────────────────────────────────────────
+   The rating strip in the sidebar, the panel, the flag on a reply, the logbook
+   card on the welcome screen. Colours come from the theme tokens only. */
+
+/* One colour per level, set by the level class and read as --cr. */
+.cr-rated    { --cr: var(--success); }
+.cr-marginal { --cr: var(--warning); }
+.cr-low      { --cr: var(--danger); }
+.cr-unrated  { --cr: var(--text-muted); }
+
+/* ── The strip above the sidebar tiles ── */
+
+.checkride-strip {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  min-height: 34px;
+  padding: 7px 10px;
+  margin-bottom: 8px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface-2);
+  color: var(--text-secondary);
+  font-family: inherit;
+  font-size: 0.74rem;
+  font-weight: 600;
+  text-align: left;
+  cursor: pointer;
+  overflow: hidden;
+  transition: background var(--fast) var(--ease), border-color var(--fast) var(--ease), color var(--fast) var(--ease);
+}
+.checkride-strip:hover {
+  background: var(--surface-hover);
+  color: var(--text);
+}
+.checkride-strip.active {
+  background: var(--primary-bg);
+  border-color: var(--msg-user-border);
+  color: var(--primary);
+}
+.checkride-strip svg {
+  flex-shrink: 0;
+  color: var(--cr, var(--text-muted));
+}
+.checkride-strip-label {
+  flex-shrink: 0;
+}
+.checkride-strip-state {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+  flex: 1;
+  min-width: 0;
+  color: var(--text-muted);
+  font-weight: 500;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.checkride-strip-num {
+  min-width: 26px;
+  padding: 1px 7px;
+  border-radius: var(--radius-pill);
+  background: color-mix(in srgb, var(--cr, var(--text-muted)) 16%, transparent);
+  color: var(--cr, var(--text-muted));
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+}
+.checkride-strip-squawks {
+  color: var(--danger);
+}
+/* Progress along the bottom edge while a run is under way */
+.checkride-strip-bar {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 2px;
+  background: transparent;
+}
+.checkride-strip-fill {
+  display: block;
+  height: 100%;
+  width: 0;
+  background: var(--primary);
+  transition: width 0.4s var(--ease);
+}
+.checkride-strip.running .checkride-strip-state {
+  color: var(--primary);
+  font-variant-numeric: tabular-nums;
+}
+.checkride-strip.running .checkride-strip-bar {
+  background: var(--border);
+}
+
+/* ── The panel ── */
+
+.cr {
+  font-size: 0.84rem;
+  line-height: 1.45;
+}
+.cr code {
+  padding: 1px 5px;
+  border-radius: var(--radius-xs);
+  background: var(--code-bg);
+  font-family: var(--font-mono);
+  font-size: 0.76rem;
+  overflow-wrap: anywhere;
+}
+
+.cr-hero {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 16px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  background: var(--surface-2);
+}
+.cr-dial {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 84px;
+  height: 84px;
+  border-radius: 50%;
+  border: 3px solid var(--cr);
+  background: color-mix(in srgb, var(--cr) 9%, transparent);
+}
+.cr-unrated .cr-dial {
+  border-style: dashed;
+  border-color: var(--border-light);
+  background: none;
+}
+.cr-dial-num {
+  font-family: var(--font-display);
+  font-size: 1.9rem;
+  font-weight: 700;
+  line-height: 1;
+  color: var(--text);
+  font-variant-numeric: tabular-nums;
+}
+.cr-dial-of {
+  margin-top: 3px;
+  font-size: 0.62rem;
+  letter-spacing: 0.4px;
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+.cr-hero-info {
+  flex: 1;
+  min-width: 0;
+}
+.cr-hero-model {
+  font-weight: 650;
+  font-size: 0.95rem;
+  color: var(--text);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.cr-hero-where {
+  font-size: 0.72rem;
+  color: var(--text-muted);
+}
+.cr-hero-meta {
+  margin-top: 6px;
+  font-size: 0.8rem;
+  color: var(--text-secondary);
+}
+.cr-spark {
+  display: block;
+  margin-top: 6px;
+  color: var(--cr);
+}
+
+.cr-delta {
+  margin-left: 4px;
+  font-size: 0.74rem;
+  font-weight: 650;
+  color: var(--text-muted);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.cr-delta.cr-up { color: var(--success); }
+.cr-delta.cr-down { color: var(--danger); }
+
+.cr-actions {
+  display: flex;
+  gap: 8px;
+  margin: 12px 0 0;
+}
+.cr-actions .btn {
+  flex: 1;
+  justify-content: center;
+}
+.cr-explain {
+  margin: 12px 2px 0;
+  font-size: 0.8rem;
+  color: var(--text-secondary);
+}
+
+.cr-run {
+  margin-top: 12px;
+}
+.cr-progress {
+  height: 6px;
+  border-radius: var(--radius-pill);
+  background: var(--border);
+  overflow: hidden;
+}
+.cr-progress-fill {
+  height: 100%;
+  border-radius: var(--radius-pill);
+  background: var(--primary);
+  transition: width 0.4s var(--ease);
+}
+.cr-run-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-top: 8px;
+}
+.cr-run-text {
+  font-size: 0.8rem;
+  color: var(--text-secondary);
+  font-variant-numeric: tabular-nums;
+}
+
+.cr-notice {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-top: 12px;
+  padding: 9px 12px;
+  border-radius: var(--radius-sm);
+  font-size: 0.8rem;
+  color: var(--text);
+}
+.cr-notice-error { background: var(--danger-bg); }
+.cr-notice-info { background: var(--primary-bg); }
+
+.cr .settings-section {
+  margin: 24px 0 0;
+}
+.cr .settings-section-title {
+  margin-bottom: 4px;
+}
+.cr-section-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+.cr-hint {
+  margin-bottom: 10px;
+  font-size: 0.76rem;
+  color: var(--text-muted);
+}
+.cr-empty {
+  padding: 12px;
+  border: 1px dashed var(--border);
+  border-radius: var(--radius);
+  font-size: 0.8rem;
+  color: var(--text-muted);
+  text-align: center;
+}
+.cr-dim { color: var(--text-muted); }
+
+/* A kind of work: name, bar, score, level */
+.cr-kind {
+  display: grid;
+  grid-template-columns: minmax(84px, 0.9fr) 2fr 30px auto;
+  grid-template-areas: 'name bar score chip' 'meta meta meta meta';
+  align-items: center;
+  column-gap: 10px;
+  row-gap: 2px;
+  width: 100%;
+  padding: 9px 10px 7px;
+  margin-bottom: 4px;
+  border: 1px solid transparent;
+  border-radius: var(--radius);
+  background: none;
+  color: var(--text);
+  font-family: inherit;
+  font-size: 0.84rem;
+  text-align: left;
+  cursor: pointer;
+  transition: background var(--fast) var(--ease), border-color var(--fast) var(--ease);
+}
+.cr-kind:hover { background: var(--surface-hover); }
+.cr-kind.open {
+  background: var(--surface-2);
+  border-color: var(--border);
+}
+.cr-kind-name {
+  grid-area: name;
+  font-weight: 600;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.cr-bar {
+  grid-area: bar;
+  position: relative;
+  height: 8px;
+  border-radius: var(--radius-pill);
+  background: var(--border);
+}
+.cr-bar-fill {
+  display: block;
+  height: 100%;
+  border-radius: var(--radius-pill);
+  background: var(--cr);
+  transition: width 0.5s var(--ease);
+}
+/* Where "rated" starts */
+.cr-bar-mark {
+  position: absolute;
+  top: -3px;
+  bottom: -3px;
+  width: 2px;
+  margin-left: -1px;
+  border-radius: 1px;
+  background: var(--text-muted);
+  opacity: 0.55;
+}
+.cr-kind-score {
+  grid-area: score;
+  font-weight: 700;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.cr-kind .cr-chip { grid-area: chip; }
+.cr-kind-meta {
+  grid-area: meta;
+  font-size: 0.72rem;
+  color: var(--text-muted);
+}
+
+.cr-chip {
+  display: inline-block;
+  padding: 2px 8px;
+  border-radius: var(--radius-pill);
+  background: color-mix(in srgb, var(--cr) 15%, transparent);
+  color: var(--cr);
+  font-size: 0.68rem;
+  font-weight: 650;
+  letter-spacing: 0.2px;
+  white-space: nowrap;
+}
+
+/* The cases behind a rating, and the squawks: the same card */
+.cr-cases {
+  margin: 0 0 10px;
+  padding-left: 10px;
+  border-left: 2px solid var(--border);
+}
+.cr-case,
+.cr-squawk,
+.cr-model,
+.cr-log {
+  padding: 10px 12px;
+  margin-bottom: 6px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface);
+}
+.cr-case-task {
+  margin-bottom: 6px;
+  color: var(--text);
+  font-weight: 550;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.cr-line {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  margin-top: 3px;
+  font-size: 0.8rem;
+  color: var(--text-secondary);
+}
+.cr-line > span:nth-child(2) {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.cr-tag {
+  flex-shrink: 0;
+  width: 84px;
+  font-size: 0.68rem;
+  font-weight: 650;
+  letter-spacing: 0.3px;
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+.cr-more {
+  font-size: 0.7rem;
+  color: var(--text-muted);
+}
+.cr-case-score {
+  flex-shrink: 0;
+  font-weight: 700;
+  color: var(--cr);
+  font-variant-numeric: tabular-nums;
+}
+.cr-case-foot {
+  margin-top: 6px;
+  font-size: 0.7rem;
+  color: var(--text-muted);
+}
+
+.cr-squawk-open { border-left: 3px solid var(--danger); }
+.cr-squawk-cleared { border-left: 3px solid var(--success); }
+.cr-squawk-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 6px;
+}
+.cr-squawk-kind {
+  flex: 1;
+  min-width: 0;
+  font-size: 0.72rem;
+  color: var(--text-muted);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.cr-squawk-note {
+  margin: 0 0 6px;
+  padding: 6px 10px;
+  border-left: 2px solid var(--border-light);
+  color: var(--text);
+  font-style: italic;
+}
+.cr-squawk .cr-hint { margin: 6px 0 0; }
+.cr-x {
+  flex-shrink: 0;
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  border: none;
+  border-radius: var(--radius-xs);
+  background: none;
+  color: var(--text-muted);
+  font-size: 1rem;
+  line-height: 1;
+  cursor: pointer;
+}
+.cr-x:hover {
+  background: var(--surface-hover);
+  color: var(--text);
+}
+
+.cr-model-top,
+.cr-log-top {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+}
+.cr-model-name,
+.cr-log-what {
+  font-weight: 600;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.cr-model-score {
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.cr-model-line,
+.cr-log-line {
+  margin-top: 2px;
+  font-size: 0.78rem;
+  color: var(--text-secondary);
+}
+.cr-log-when {
+  flex-shrink: 0;
+  font-size: 0.72rem;
+  color: var(--text-muted);
+}
+.cr-log .cr-hint { margin: 4px 0 0; }
+
+.cr-row {
+  display: flex;
+  gap: 8px;
+  margin-top: 8px;
+}
+.cr-select,
+.cr-num {
+  padding: 5px 8px;
+  border: 1px solid var(--input-border);
+  border-radius: var(--radius-sm);
+  background: var(--input-bg);
+  color: var(--text);
+  font-family: inherit;
+  font-size: 0.8rem;
+}
+.cr-row .cr-select {
+  flex: 1;
+  min-width: 0;
+}
+.cr-select.cr-inline,
+.cr-num {
+  padding: 2px 6px;
+  font-size: 0.76rem;
+}
+.cr-num {
+  width: 58px;
+  font-variant-numeric: tabular-nums;
+}
+
+.cr-setting {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 0;
+  border-top: 1px solid var(--border);
+}
+.cr-setting:first-of-type { border-top: none; }
+.cr-setting-text {
+  flex: 1;
+  min-width: 0;
+}
+.cr-setting-name {
+  font-weight: 600;
+  color: var(--text);
+}
+.cr-setting-desc {
+  margin-top: 2px;
+  font-size: 0.76rem;
+  line-height: 1.6;
+  color: var(--text-muted);
+}
+.cr-setting-off .cr-setting-name { color: var(--text-muted); }
+.cr-toggle { margin-top: 2px; }
+
+/* ── The flag on a reply ── */
+
+.squawk-btn {
+  padding: 4px 6px;
+  border: none;
+  border-radius: 4px;
+  background: none;
+  color: var(--text-muted);
+  cursor: pointer;
+  opacity: 0;
+  display: flex;
+  align-items: center;
+  transition: opacity 0.15s ease, color 0.15s ease, background 0.15s ease;
+}
+.message:hover .squawk-btn,
+.squawk-btn:focus-visible,
+.squawk-btn.flagged {
+  opacity: 1;
+}
+.squawk-btn:hover {
+  color: var(--danger);
+  background: var(--surface-hover);
+}
+.squawk-btn.flagged { color: var(--danger); }
+/* The copy button keeps the right edge; the flag sits beside it. */
+.message-header .copy-btn + .squawk-btn { margin-left: -4px; }
+
+.squawk-form {
+  margin: 0 0 12px;
+  padding: 10px 12px;
+  border: 1px solid var(--border);
+  border-left: 3px solid var(--danger);
+  border-radius: var(--radius);
+  background: var(--surface);
+  text-transform: none;
+  letter-spacing: 0;
+}
+.squawk-form-label {
+  display: block;
+  margin-bottom: 6px;
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: var(--text);
+}
+.squawk-form-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.squawk-form-input {
+  flex: 1;
+  min-width: 180px;
+  padding: 6px 10px;
+  border: 1px solid var(--input-border);
+  border-radius: var(--radius-sm);
+  background: var(--input-bg);
+  color: var(--text);
+  font-family: inherit;
+  font-size: 0.84rem;
+}
+.squawk-form-input:focus {
+  outline: none;
+  border-color: var(--input-focus);
+  box-shadow: var(--ring);
+}
+.squawk-form-check {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 8px;
+  font-size: 0.78rem;
+  font-weight: 500;
+  color: var(--text-secondary);
+  cursor: pointer;
+}
+.squawk-form-check input { margin: 0; }
+.squawk-form-hint {
+  margin-top: 6px;
+  font-size: 0.72rem;
+  color: var(--text-muted);
+}
+
+/* ── The approval dialog: what one yes covers ── */
+
+.confirm-note {
+  margin-top: 8px;
+  font-size: 0.78rem;
+  color: var(--text-muted);
+}
+
+/* ── The logbook card on the welcome screen ── */
+
+.welcome-logbook {
+  max-width: 800px;
+  width: 100%;
+  margin-top: 20px;
+}
+.welcome-logbook:empty { display: none; }
+.welcome-logbook-card {
+  padding: 14px 16px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+  text-align: left;
+}
+.welcome-logbook-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 10px;
+}
+.welcome-logbook-title {
+  font-family: var(--font-display);
+  font-weight: 700;
+  color: var(--text);
+}
+.welcome-logbook-when {
+  flex: 1;
+  font-size: 0.76rem;
+  color: var(--text-muted);
+}
+.welcome-logbook-body {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  margin-bottom: 12px;
+}
+.welcome-logbook-score {
+  display: flex;
+  align-items: baseline;
+  flex-shrink: 0;
+}
+.welcome-logbook-num {
+  font-family: var(--font-display);
+  font-size: 2rem;
+  font-weight: 700;
+  line-height: 1;
+  color: var(--text);
+  font-variant-numeric: tabular-nums;
+}
+.welcome-logbook-text {
+  flex: 1;
+  min-width: 0;
+  font-size: 0.84rem;
+  color: var(--text-secondary);
+}
+.welcome-logbook-kinds {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 14px;
+  margin-top: 4px;
+  font-size: 0.78rem;
+}
+.welcome-logbook-cleared {
+  margin-top: 4px;
+  font-size: 0.78rem;
+  color: var(--success);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .checkride-strip-fill,
+  .cr-progress-fill,
+  .cr-bar-fill { transition: none; }
+}

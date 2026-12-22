@@ -1,0 +1,52 @@
+# Compiled binaries
+engine/pre
+engine/pre-telegram
+engine/inference.o
+engine/PRE.app/Contents/MacOS/pre-menubar
+engine/PRE Desktop.app/Contents/MacOS/pre-desktop
+
+# Claude Code context
+CLAUDE.md
+
+# OS / editor artifacts
+.DS_Store
+*.swp
+*.swo
+*~
+.vscode/
+.idea/
+
+# Python
+__pycache__/
+*.pyc
+venv/
+.venv/
+
+# Session data (user-specific)
+.pre/
+
+# Local integrations, user content and training outputs
+.mcp.json
+.claude/
+.env
+.env.*
+*.pem
+*.key
+*.sqlite
+*.sqlite3
+*.db
+*.db-*
+*.jsonl
+*.ndjson
+*.parquet
+*.gguf
+*.safetensors
+*.log
+/datasets/
+/training-data/
+/knowledge-base/
+/data/
+/memory/
+/sessions/
+/web/data/
+/web/uploads/

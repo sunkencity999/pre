@@ -1,0 +1,14 @@
+{
+  "name": "PRE - Personal Reasoning Engine",
+  "short_name": "PRE",
+  "description": "A local AI assistant that runs on your own machine.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#0b0d10",
+  "theme_color": "#0b0d10",
+  "icons": [
+    { "src": "icons/pre-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icons/pre-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" }
+  ]
+}

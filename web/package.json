@@ -1,0 +1,36 @@
+{
+  "name": "pre-web",
+  "version": "2.0.0",
+  "description": "PRE Web GUI — browser interface for Personal Reasoning Engine",
+  "main": "server.js",
+  "bin": {
+    "pre-mcp": "./mcp-stdio.js",
+    "pre-computer": "./pre-computer.js",
+    "pre-cli": "./pre-cli.js"
+  },
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node server.js --dev",
+    "test": "jest --verbose",
+    "test:watch": "jest --watch",
+    "gen:docs": "node ../scripts/gen-tool-docs.js",
+    "gen:icons": "node ../scripts/gen-icons.js"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.29.0",
+    "docx": "^9.7.1",
+    "exceljs": "^4.4.0",
+    "express": "^5.2.1",
+    "pdf-parse": "^2.4.5",
+    "pdfkit": "^0.19.1",
+    "puppeteer-core": "^24.43.1",
+    "ws": "^8.21.0",
+    "zod": "^4.4.3"
+  },
+  "optionalDependencies": {
+    "stealth-siphon": "github:sunkencity999/stealthsiphon#fb0133d0feac591352fa6b03cd7f41120b3e06da"
+  },
+  "devDependencies": {
+    "jest": "^30.4.2"
+  }
+}

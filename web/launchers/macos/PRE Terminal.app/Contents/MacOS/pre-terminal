@@ -1,0 +1,13 @@
+#!/bin/bash
+# PRE Terminal.app - opens Terminal with PRE's terminal chat.
+# The installer writes PRE's folder into Contents/Resources/pre-home.
+
+HERE="$(cd "$(dirname "$0")" && pwd)"
+PRE_HOME="${PRE_HOME:-$(cat "$HERE/../Resources/pre-home" 2>/dev/null)}"
+SCRIPT="$PRE_HOME/PRE Terminal.command"
+
+if [ -z "$PRE_HOME" ] || [ ! -f "$SCRIPT" ]; then
+    /usr/bin/osascript -e 'display alert "PRE Terminal" message "PRE was not found where this app expects it. Run the PRE installer again."' >/dev/null 2>&1
+    exit 1
+fi
+exec /usr/bin/open -a Terminal "$SCRIPT"

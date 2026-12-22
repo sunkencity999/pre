@@ -1,0 +1,288 @@
+/* PRE Web GUI — Live View: watching PRE operate the desktop or the browser */
+
+.lv {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 2px 0 64px; /* the panel pads its content; leave room for the floating companion button */
+}
+
+/* Status row */
+.lv-bar {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 30px;
+}
+.lv-app {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-weight: 600;
+  font-size: 0.9rem;
+  color: var(--text);
+}
+.lv-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+  padding: 3px 10px;
+  border-radius: var(--radius-pill);
+  font-size: 0.7rem;
+  font-weight: 650;
+  letter-spacing: 0.02em;
+}
+.lv-pill::before {
+  content: '';
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: currentColor;
+}
+.lv-pill-working {
+  color: var(--success);
+  background: color-mix(in srgb, var(--success) 14%, transparent);
+}
+.lv-pill-working::before {
+  animation: statusPulse 1.2s ease-in-out infinite;
+}
+.lv-pill-waiting {
+  color: var(--warning);
+  background: color-mix(in srgb, var(--warning) 16%, transparent);
+}
+.lv-pill-idle {
+  color: var(--text-muted);
+  background: var(--surface-hover);
+}
+.lv-stop {
+  flex-shrink: 0;
+}
+
+/* The picture */
+.lv-screen {
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background:
+    repeating-conic-gradient(var(--surface-2) 0% 25%, var(--surface) 0% 50%) 50% / 16px 16px;
+  padding: 8px;
+  display: flex;
+  justify-content: center;
+}
+.lv-frame {
+  position: relative;
+  max-width: 100%;
+  line-height: 0;
+  border-radius: var(--radius-sm);
+  overflow: hidden;
+  box-shadow: var(--shadow-md);
+}
+.lv-image {
+  display: block;
+  max-width: 100%;
+  max-height: 46vh;
+  height: auto;
+}
+/* The element PRE just acted on */
+.lv-highlight {
+  position: absolute;
+  border: 2px solid var(--primary);
+  border-radius: 5px;
+  background: color-mix(in srgb, var(--primary) 16%, transparent);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--primary) 22%, transparent);
+  pointer-events: none;
+  animation: lvPing 0.9s var(--ease) 1;
+}
+/* A pointer click by coordinates */
+.lv-point {
+  position: absolute;
+  width: 18px;
+  height: 18px;
+  margin: -9px 0 0 -9px;
+  border: 2px solid var(--primary);
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--primary) 30%, transparent);
+  pointer-events: none;
+  animation: lvPing 0.9s var(--ease) 1;
+}
+@keyframes lvPing {
+  0% { transform: scale(1.5); opacity: 0; }
+  40% { opacity: 1; }
+  100% { transform: scale(1); opacity: 1; }
+}
+
+.lv-screen-empty {
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  padding: 44px 16px;
+  background: var(--surface-2);
+  color: var(--text-muted);
+  font-size: 0.85rem;
+}
+
+.lv-caption {
+  margin-top: -4px;
+  font-size: 0.84rem;
+  color: var(--text-secondary);
+  overflow-wrap: anywhere;
+}
+
+/* Explanation and examples when nothing has run yet */
+.lv-help {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.lv-help p {
+  font-size: 0.86rem;
+  line-height: 1.55;
+  color: var(--text-secondary);
+}
+.lv-example {
+  text-align: left;
+  padding: 9px 12px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface-2);
+  color: var(--text);
+  font-family: inherit;
+  font-size: 0.84rem;
+  line-height: 1.4;
+  cursor: pointer;
+  transition: border-color var(--fast) var(--ease), background var(--fast) var(--ease);
+}
+.lv-example:hover {
+  border-color: var(--primary);
+  background: var(--primary-bg);
+}
+
+/* Steps */
+.lv-section-title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 4px;
+  font-size: 0.68rem;
+  font-weight: 650;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+.lv-section-title span {
+  padding: 0 7px;
+  border-radius: var(--radius-pill);
+  background: var(--surface-hover);
+  letter-spacing: 0;
+}
+.lv-steps {
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  max-height: 34vh;
+  overflow-y: auto;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+}
+.lv-step {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 8px 12px;
+  border-bottom: 1px solid var(--border);
+  font-size: 0.83rem;
+}
+.lv-step:last-child {
+  border-bottom: none;
+}
+.lv-step-running {
+  background: var(--primary-bg);
+}
+.lv-step-main {
+  flex: 1;
+  min-width: 0;
+}
+.lv-step-label {
+  color: var(--text);
+  overflow-wrap: anywhere;
+}
+.lv-step-result {
+  margin-top: 1px;
+  font-size: 0.76rem;
+  color: var(--text-muted);
+  overflow-wrap: anywhere;
+}
+.lv-step-error .lv-step-result {
+  color: var(--danger);
+}
+.lv-step-meta {
+  flex-shrink: 0;
+  font-size: 0.7rem;
+  font-variant-numeric: tabular-nums;
+  color: var(--text-muted);
+  padding-top: 2px;
+}
+.lv-step-icon {
+  flex-shrink: 0;
+  width: 18px;
+  height: 18px;
+  margin-top: 1px;
+  border-radius: 50%;
+  font-size: 0.68rem;
+  font-weight: 700;
+  line-height: 18px;
+  text-align: center;
+}
+.lv-icon-done {
+  color: var(--success);
+  background: color-mix(in srgb, var(--success) 15%, transparent);
+}
+.lv-icon-error {
+  color: #fff;
+  background: var(--danger);
+}
+.lv-icon-skipped {
+  color: var(--text-muted);
+  background: var(--surface-hover);
+}
+.lv-spin {
+  border: 2px solid var(--border-light);
+  border-top-color: var(--primary);
+  animation: lvSpin 0.8s linear infinite;
+}
+@keyframes lvSpin {
+  to { transform: rotate(360deg); }
+}
+
+.lv-note {
+  font-size: 0.74rem;
+  line-height: 1.5;
+  color: var(--text-muted);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .lv-highlight, .lv-point, .lv-spin, .lv-pill-working::before { animation: none; }
+}
+
+/* Where the desktop is (this machine, the user's computer through the host
+   bridge, or nowhere) — shown at the top of the empty Live View. */
+.lv-help p.lv-desktop {
+  padding: 10px 12px;
+  border-radius: var(--radius);
+  border: 1px solid var(--border);
+  background: var(--surface-2);
+  color: var(--text);
+}
+.lv-help p.lv-desktop-none {
+  border-color: var(--warning);
+}
+.lv-help p.lv-desktop-how code {
+  font-family: var(--font-mono);
+  font-size: 0.8rem;
+  padding: 1px 5px;
+  border-radius: 4px;
+  background: var(--surface-active);
+  color: var(--text);
+}

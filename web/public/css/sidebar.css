@@ -1,0 +1,472 @@
+/* PRE Web GUI — Sidebar navigation, sessions, channels */
+
+.sidebar-header {
+  padding: 20px 20px 14px;
+  border-bottom: 1px solid var(--border);
+}
+
+.logo {
+  font-family: var(--font-display);
+  font-size: 1.9rem;
+  font-weight: 700;
+  letter-spacing: 4px;
+  cursor: pointer;
+  width: fit-content;
+  color: var(--primary);
+  background: var(--brand-gradient);
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+
+.logo-sub {
+  display: block;
+  font-size: 0.7rem;
+  color: var(--text-muted);
+  margin-top: 2px;
+  letter-spacing: 1px;
+}
+
+/* Pinned toolbar (search + action buttons, never scrolls) */
+.sidebar-toolbar {
+  padding: 12px 16px 0;
+  flex-shrink: 0;
+}
+
+.sidebar-search {
+  position: relative;
+}
+
+.sidebar-search-icon {
+  position: absolute;
+  left: 10px;
+  top: 50%;
+  transform: translateY(-50%);
+  color: var(--text-muted);
+  pointer-events: none;
+}
+
+.sidebar-search input {
+  width: 100%;
+  padding: 7px 10px 7px 32px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--surface);
+  color: var(--text);
+  font-size: 0.82rem;
+  outline: none;
+  transition: border-color 0.15s, box-shadow 0.15s;
+}
+.sidebar-search input:focus {
+  border-color: var(--primary);
+  box-shadow: 0 0 0 2px rgba(108, 180, 238, 0.1);
+}
+
+.sidebar-search input::placeholder {
+  color: var(--text-muted);
+}
+
+.sidebar-section {
+  flex: 1;
+  overflow-y: auto;
+  padding: 16px;
+}
+
+.sidebar-label {
+  font-size: 0.7rem;
+  font-weight: 700;
+  color: var(--text-muted);
+  text-transform: uppercase;
+  letter-spacing: 1px;
+  margin-bottom: 8px;
+}
+
+.session-list {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.session-item {
+  display: flex;
+  align-items: center;
+  border-radius: 10px;
+  transition: background 0.2s ease, box-shadow 0.2s ease;
+  position: relative;
+}
+.session-item:hover {
+  background: var(--surface-hover);
+}
+.session-item.active {
+  background: linear-gradient(135deg, var(--primary-bg), rgba(167, 139, 250, 0.06));
+  color: var(--primary);
+  box-shadow: 0 1px 6px rgba(108, 180, 238, 0.08);
+}
+
+.session-item-info {
+  flex: 1;
+  padding: 10px 12px;
+  border: none;
+  background: none;
+  text-align: left;
+  cursor: pointer;
+  color: inherit;
+  font-family: inherit;
+  font-size: 0.85rem;
+  min-width: 0;
+}
+
+.session-delete-btn {
+  display: none;
+  padding: 4px 8px;
+  margin-right: 6px;
+  border: none;
+  background: none;
+  color: var(--text-muted);
+  font-size: 1.1rem;
+  cursor: pointer;
+  border-radius: 4px;
+  line-height: 1;
+  transition: color 0.15s ease, background 0.15s ease;
+}
+.session-item:hover .session-delete-btn {
+  display: block;
+}
+.session-delete-btn:hover {
+  color: var(--danger);
+  background: rgba(248, 113, 113, 0.1);
+}
+
+.session-item-name {
+  font-weight: 600;
+  margin-bottom: 2px;
+}
+
+.session-rename-input {
+  width: 100%;
+  padding: 2px 6px;
+  font-size: 0.85rem;
+  font-weight: 600;
+  font-family: inherit;
+  background: var(--bg);
+  color: var(--text);
+  border: 1px solid var(--primary);
+  border-radius: 4px;
+  outline: none;
+  margin-bottom: 2px;
+}
+
+.session-rename-input.topbar-rename {
+  font-size: inherit;
+  padding: 2px 8px;
+  width: auto;
+  min-width: 120px;
+  max-width: 300px;
+}
+
+.session-item-preview {
+  font-size: 0.75rem;
+  color: var(--text-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.session-item-time {
+  font-size: 0.65rem;
+  color: var(--text-muted);
+  margin-top: 2px;
+}
+
+/* Sidebar action buttons */
+.sidebar-actions {
+  display: flex;
+  gap: 6px;
+  margin-top: 10px;
+  margin-bottom: 4px;
+}
+.sidebar-actions .btn {
+  flex: 1;
+}
+
+/* Project groups */
+.project-group {
+  margin-bottom: 4px;
+}
+
+.project-header {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 10px;
+  border-radius: 10px;
+  cursor: pointer;
+  transition: background 0.15s ease;
+  position: relative;
+  user-select: none;
+}
+.project-header:hover {
+  background: var(--surface-hover);
+}
+
+.project-chevron {
+  width: 14px;
+  height: 14px;
+  color: var(--text-muted);
+  transition: transform 0.2s ease;
+  flex-shrink: 0;
+}
+.project-group.expanded .project-chevron {
+  transform: rotate(90deg);
+}
+
+.project-icon {
+  width: 16px;
+  height: 16px;
+  color: var(--primary);
+  flex-shrink: 0;
+}
+
+.project-name {
+  flex: 1;
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: var(--text);
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.project-count {
+  font-size: 0.65rem;
+  color: var(--text-muted);
+  background: var(--surface-hover);
+  border-radius: 10px;
+  padding: 1px 6px;
+  flex-shrink: 0;
+}
+
+.project-actions {
+  display: none;
+  align-items: center;
+  gap: 2px;
+  flex-shrink: 0;
+}
+.project-header:hover .project-actions {
+  display: flex;
+}
+.project-actions button {
+  padding: 2px 4px;
+  border: none;
+  background: none;
+  color: var(--text-muted);
+  cursor: pointer;
+  border-radius: 4px;
+  font-size: 0.85rem;
+  line-height: 1;
+  transition: color 0.15s ease, background 0.15s ease;
+}
+.project-actions button:hover {
+  color: var(--text);
+  background: var(--surface-active);
+}
+.project-actions .project-delete-btn:hover {
+  color: var(--danger);
+  background: rgba(248, 113, 113, 0.1);
+}
+
+.project-sessions {
+  max-height: 0;
+  overflow: hidden;
+  transition: max-height 0.25s ease;
+}
+.project-group.expanded .project-sessions {
+  max-height: 2000px;
+}
+
+.project-sessions .session-item {
+  padding-left: 12px;
+}
+
+.project-rename-input {
+  width: 100%;
+  padding: 2px 6px;
+  font-size: 0.8rem;
+  font-weight: 700;
+  font-family: inherit;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  background: var(--bg);
+  color: var(--text);
+  border: 1px solid var(--primary);
+  border-radius: 4px;
+  outline: none;
+}
+
+/* Drag and drop */
+.session-item[draggable="true"] {
+  cursor: grab;
+}
+.session-item.dragging {
+  opacity: 0.4;
+}
+.project-header.drag-over,
+.ungrouped-drop.drag-over {
+  outline: 2px dashed var(--primary);
+  outline-offset: -2px;
+  background: var(--primary-bg);
+}
+
+.ungrouped-drop {
+  padding: 6px 10px;
+  border-radius: 8px;
+  font-size: 0.7rem;
+  color: var(--text-muted);
+  text-align: center;
+  margin-bottom: 4px;
+  transition: background 0.15s ease, outline 0.15s ease;
+  display: none;
+}
+.ungrouped-drop.visible {
+  display: block;
+}
+
+/* Sidebar footer — labelled panel launcher, then status + theme + settings */
+.sidebar-footer {
+  padding: 10px 10px 12px;
+  border-top: 1px solid var(--border);
+  background: var(--surface);
+}
+
+.tool-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 4px;
+  margin-bottom: 10px;
+}
+
+.tool-tile {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  min-width: 0;
+  padding: 9px 0 7px;
+  border: 1px solid transparent;
+  border-radius: var(--radius);
+  background: none;
+  color: var(--text-secondary);
+  font-family: inherit;
+  cursor: pointer;
+  position: relative;
+  transition: background var(--fast) var(--ease), color var(--fast) var(--ease), border-color var(--fast) var(--ease);
+}
+.tool-tile:hover {
+  background: var(--surface-hover);
+  color: var(--text);
+}
+.tool-tile:active {
+  background: var(--surface-active);
+}
+.tool-tile.active {
+  background: var(--primary-bg);
+  border-color: var(--msg-user-border);
+  color: var(--primary);
+}
+.tool-tile svg {
+  width: 17px;
+  height: 17px;
+  flex-shrink: 0;
+}
+.tool-tile-label {
+  font-size: 0.64rem;
+  font-weight: 550;
+  letter-spacing: 0;
+  line-height: 1.1;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+/* A small dot on a tile: something is happening in that panel */
+.tool-tile.busy::after {
+  content: '';
+  position: absolute;
+  top: 6px;
+  right: 10px;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--success);
+  box-shadow: 0 0 0 2px var(--surface);
+  animation: statusPulse 1.6s ease-in-out infinite;
+}
+
+.footer-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 0 2px;
+}
+.footer-bar-actions {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+}
+
+.theme-switcher {
+  display: flex;
+}
+.theme-toggle-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  border: none;
+  border-radius: var(--radius-sm);
+  background: none;
+  color: var(--text-secondary);
+  cursor: pointer;
+  transition: background var(--fast) var(--ease), color var(--fast) var(--ease);
+}
+.theme-toggle-btn:hover {
+  background: var(--surface-hover);
+  color: var(--text);
+}
+/* Show the icon of the theme you would switch to */
+html[data-theme="dark"] .theme-icon-moon,
+html[data-theme="light"] .theme-icon-sun {
+  display: none;
+}
+
+.status-bar {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  min-width: 0;
+  font-size: 0.74rem;
+  color: var(--text-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.status-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--text-muted);
+  transition: background 0.3s ease;
+}
+.status-dot.connected {
+  background: var(--success);
+  animation: statusPulse 2s ease-in-out infinite;
+}
+.status-dot.error {
+  background: var(--danger);
+}

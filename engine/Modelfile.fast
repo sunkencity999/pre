@@ -1,0 +1,31 @@
+FROM gemma4:e2b
+
+# Fast tier model — Gemma 4 E2B (2B dense) for quick Q&A, greetings,
+# simple factual queries. ~140 tok/s on Apple Silicon, ~2x main model.
+# Thinking is disabled at request time (think: false) by the router.
+
+PARAMETER num_ctx 8192
+PARAMETER num_batch 512
+
+# Match main model sampling for consistent output style
+PARAMETER temperature 1.0
+PARAMETER top_k 64
+PARAMETER top_p 0.95
+PARAMETER min_p 0.05
+
+PARAMETER repeat_penalty 1.1
+PARAMETER repeat_last_n 256
+
+# Disable thinking in the template — fast tier should be direct
+TEMPLATE """{{- range $i, $m := .Messages }}
+{{- if eq $m.Role "system" }}<|turn>system
+{{ $m.Content }}<turn|>
+{{- else if eq $m.Role "user" }}<|turn>user
+{{ $m.Content }}<turn|>
+{{- else if eq $m.Role "assistant" }}<|turn>model
+{{ $m.Content }}<turn|>
+{{- end }}
+{{- end }}<|turn>model
+"""
+
+SYSTEM """You are PRE, a helpful AI assistant. Be concise and direct."""
