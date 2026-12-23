@@ -607,7 +607,15 @@ elif [ "$EGPU_DETECTED" = true ]; then
     warn "  Quant: q4_K_M (~15GB) — eGPU VRAM unknown, using safe default"
     warn "  To use q8_0, ensure Docker is running and re-run the installer."
 else
-    # Apple Silicon unified memory — user chooses, with smart default
+    # Apple Silicon unified memory — user chooses, with smart default.
+    # Below 48GB the default is q4_K_M: q8_0's ~28GB leaves too little for macOS
+    # and a usable context window (pre-server.sh assumes q4 there too). A q8_0
+    # already downloaded by an earlier run stays the default.
+    DEFAULT_QUANT_CHOICE=1
+    Q8_MANIFEST="${OLLAMA_MODELS:-$HOME/.ollama/models}/manifests/registry.ollama.ai/library/gemma4/26b-a4b-it-q8_0"
+    if [ "$RAM_GB" -lt 48 ] && [ ! -f "$Q8_MANIFEST" ]; then
+        DEFAULT_QUANT_CHOICE=2
+    fi
     if [ "$FORCE_Q4" = true ]; then
         BASE_MODEL="gemma4:26b-a4b-it-q4_K_M"
         QUANT="q4_K_M"
@@ -618,6 +626,11 @@ else
         QUANT="q8_0"
         MODEL_SIZE_GB=28
         ok "  Quant: q8_0 (near-lossless, ~28GB) — selected via --q8 flag"
+    elif [ "$AUTO_YES" = true ] && [ "$DEFAULT_QUANT_CHOICE" = 2 ]; then
+        BASE_MODEL="gemma4:26b-a4b-it-q4_K_M"
+        QUANT="q4_K_M"
+        MODEL_SIZE_GB=15
+        ok "  Quant: q4_K_M (~15GB) — default for ${RAM_GB}GB of memory (--q8 to override)"
     elif [ "$AUTO_YES" = true ]; then
         BASE_MODEL="gemma4:26b-a4b-it-q8_0"
         QUANT="q8_0"
@@ -634,9 +647,9 @@ else
         echo -e "     Lighter on RAM, faster decode. Good choice if you multitask heavily."
         echo ""
         QUANT_CHOICE=""
-        read -r -p "  Choice [1/2, default=1]: " -n 1 QUANT_CHOICE || true
+        read -r -p "  Choice [1/2, default=${DEFAULT_QUANT_CHOICE}]: " -n 1 QUANT_CHOICE || true
         echo ""
-        if [ "$QUANT_CHOICE" = "2" ]; then
+        if [ "${QUANT_CHOICE:-$DEFAULT_QUANT_CHOICE}" = "2" ]; then
             BASE_MODEL="gemma4:26b-a4b-it-q4_K_M"
             QUANT="q4_K_M"
             MODEL_SIZE_GB=15
