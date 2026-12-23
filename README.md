@@ -1185,13 +1185,14 @@ PRE manages Gemma 4's context window with a **consistent token allocation** set 
 
 **How it works:** The installer detects your Mac's RAM and writes the optimal context size to `~/.pre/context`. The CLI, web GUI, and launcher all read this file at startup — no manual sync needed. Changing `num_ctx` at runtime triggers a full model unload/reload in Ollama (300+ seconds), so consistency matters.
 
+On Apple Silicon the size follows from the memory left after the model weights. With the default quantization (q4_K_M below 48GB of RAM, q8_0 from 48GB):
+
 | RAM | Context Window |
 |-----|---------------|
-| 128GB+ | 128K (131,072) |
+| 96GB+ | 128K (131,072) |
 | 64–95GB | 64K (65,536) |
-| 48–63GB | 32K (32,768) |
-| 36–47GB | 16K (16,384) |
-| <36GB | 8K (8,192) |
+| 35–63GB | 32K (32,768) |
+| 32–34GB | 16K (16,384) |
 
 Override by editing `~/.pre/context` directly (any value from 2048 to 262144).
 

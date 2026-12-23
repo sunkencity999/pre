@@ -607,7 +607,15 @@ elif [ "$EGPU_DETECTED" = true ]; then
     warn "  Quant: q4_K_M (~15GB) — eGPU VRAM unknown, using safe default"
     warn "  To use q8_0, ensure Docker is running and re-run the installer."
 else
-    # Apple Silicon unified memory — user chooses, with smart default
+    # Apple Silicon unified memory — user chooses, with smart default.
+    # Below 48GB the default is q4_K_M: q8_0's ~28GB leaves too little for macOS
+    # and a usable context window (pre-server.sh assumes q4 there too). A q8_0
+    # already downloaded by an earlier run stays the default.
+    DEFAULT_QUANT_CHOICE=1
+    Q8_MANIFEST="${OLLAMA_MODELS:-$HOME/.ollama/models}/manifests/registry.ollama.ai/library/gemma4/26b-a4b-it-q8_0"
+    if [ "$RAM_GB" -lt 48 ] && [ ! -f "$Q8_MANIFEST" ]; then
+        DEFAULT_QUANT_CHOICE=2
+    fi
     if [ "$FORCE_Q4" = true ]; then
         BASE_MODEL="gemma4:26b-a4b-it-q4_K_M"
         QUANT="q4_K_M"
@@ -618,6 +626,11 @@ else
         QUANT="q8_0"
         MODEL_SIZE_GB=28
         ok "  Quant: q8_0 (near-lossless, ~28GB) — selected via --q8 flag"
+    elif [ "$AUTO_YES" = true ] && [ "$DEFAULT_QUANT_CHOICE" = 2 ]; then
+        BASE_MODEL="gemma4:26b-a4b-it-q4_K_M"
+        QUANT="q4_K_M"
+        MODEL_SIZE_GB=15
+        ok "  Quant: q4_K_M (~15GB) — default for ${RAM_GB}GB of memory (--q8 to override)"
     elif [ "$AUTO_YES" = true ]; then
         BASE_MODEL="gemma4:26b-a4b-it-q8_0"
         QUANT="q8_0"
@@ -634,9 +647,9 @@ else
         echo -e "     Lighter on RAM, faster decode. Good choice if you multitask heavily."
         echo ""
         QUANT_CHOICE=""
-        read -r -p "  Choice [1/2, default=1]: " -n 1 QUANT_CHOICE || true
+        read -r -p "  Choice [1/2, default=${DEFAULT_QUANT_CHOICE}]: " -n 1 QUANT_CHOICE || true
         echo ""
-        if [ "$QUANT_CHOICE" = "2" ]; then
+        if [ "${QUANT_CHOICE:-$DEFAULT_QUANT_CHOICE}" = "2" ]; then
             BASE_MODEL="gemma4:26b-a4b-it-q4_K_M"
             QUANT="q4_K_M"
             MODEL_SIZE_GB=15
@@ -1753,6 +1766,12 @@ COMFYUI_DIR="$HOME/.pre/comfyui"
 COMFYUI_VENV="$HOME/.pre/comfyui-venv"
 COMFYUI_CONFIG="$HOME/.pre/comfyui.json"
 
+# download_file URL DEST  Downloads to DEST.part and renames on success, so a
+# failed or interrupted download is never mistaken for a finished checkpoint.
+download_file() {
+    curl -fL -C - --progress-bar -o "$2.part" "$1" && mv -f "$2.part" "$2"
+}
+
 # Checkpoint options
 TURBO_CHECKPOINT="sd_xl_turbo_1.0_fp16.safetensors"
 TURBO_URL="https://huggingface.co/stabilityai/sdxl-turbo/resolve/main/sd_xl_turbo_1.0_fp16.safetensors"
@@ -1804,23 +1823,34 @@ else
             $COMFYUI_PYTHON -m venv "$COMFYUI_VENV" || { warn "  Failed to create venv — skipping."; VENV_OK=false; }
 
             if [ "$VENV_OK" = true ]; then
-                # Install PyTorch with MPS support
+                # PyTorch (with MPS support), ComfyUI, then its requirements.
+                # Any failure skips the rest of this optional step.
                 echo "  Installing PyTorch (Metal/MPS)..."
-                "$COMFYUI_VENV/bin/pip" install --quiet torch torchvision torchaudio 2>&1 | tail -1
-                ok "  PyTorch installed with MPS support"
-
-                # Clone ComfyUI
-                if [ ! -d "$COMFYUI_DIR" ]; then
-                    echo "  Cloning ComfyUI..."
-                    git clone --depth 1 https://github.com/comfyanonymous/ComfyUI "$COMFYUI_DIR" 2>&1 | tail -1
+                if ! "$COMFYUI_VENV/bin/pip" install --quiet torch torchvision torchaudio; then
+                    COMFY_PROBLEM="PyTorch could not be installed."
+                else
+                    ok "  PyTorch installed with MPS support"
+                    if [ ! -f "$COMFYUI_DIR/main.py" ]; then
+                        echo "  Cloning ComfyUI..."
+                        git clone --depth 1 https://github.com/comfyanonymous/ComfyUI "$COMFYUI_DIR" || true
+                    fi
+                    if [ ! -f "$COMFYUI_DIR/requirements.txt" ]; then
+                        COMFY_PROBLEM="ComfyUI could not be cloned."
+                    else
+                        ok "  ComfyUI cloned"
+                        echo "  Installing ComfyUI dependencies..."
+                        if "$COMFYUI_VENV/bin/pip" install --quiet -r "$COMFYUI_DIR/requirements.txt"; then
+                            ok "  Dependencies installed"
+                        else
+                            COMFY_PROBLEM="ComfyUI's dependencies could not be installed."
+                        fi
+                    fi
                 fi
-                ok "  ComfyUI cloned"
+            fi
 
-                # Install ComfyUI requirements
-                echo "  Installing ComfyUI dependencies..."
-                "$COMFYUI_VENV/bin/pip" install --quiet -r "$COMFYUI_DIR/requirements.txt" 2>&1 | tail -1
-                ok "  Dependencies installed"
-
+            if [ -n "${COMFY_PROBLEM:-}" ]; then
+                warn "  $COMFY_PROBLEM Skipping image generation; re-run the installer to retry."
+            elif [ "$VENV_OK" = true ]; then
                 # Choose checkpoint: Quality (Juggernaut XL) or Speed (SDXL Turbo)
                 CKPT_DIR="$COMFYUI_DIR/models/checkpoints"
                 mkdir -p "$CKPT_DIR"
@@ -1845,11 +1875,7 @@ else
                         ok "  SDXL Turbo checkpoint already downloaded"
                     else
                         echo "  Downloading SDXL Turbo (~6.5GB)..."
-                        if command -v wget &>/dev/null; then
-                            wget -q --show-progress -O "$CKPT_DIR/$TURBO_CHECKPOINT" "$TURBO_URL"
-                        else
-                            curl -L --progress-bar -o "$CKPT_DIR/$TURBO_CHECKPOINT" "$TURBO_URL"
-                        fi
+                        download_file "$TURBO_URL" "$CKPT_DIR/$TURBO_CHECKPOINT" || true
                     fi
                     if [ -f "$CKPT_DIR/$TURBO_CHECKPOINT" ]; then
                         CKPT_SIZE=$(du -sh "$CKPT_DIR/$TURBO_CHECKPOINT" | cut -f1)
@@ -1862,20 +1888,14 @@ else
                     # Juggernaut XL (quality — default)
                     if [ -f "$CKPT_DIR/$QUALITY_CHECKPOINT" ]; then
                         ok "  Juggernaut XL checkpoint already downloaded"
-                        SELECTED_CHECKPOINT="$QUALITY_CHECKPOINT"
                     else
                         echo "  Downloading Juggernaut XL v9 (~6.6GB)..."
-                        if command -v huggingface-cli &>/dev/null; then
-                            huggingface-cli download "$QUALITY_REPO" "$QUALITY_CHECKPOINT" \
-                                --local-dir "$CKPT_DIR" 2>&1 | tail -3
-                            # Clean up HF cache
-                            rm -rf "$CKPT_DIR/.cache" 2>/dev/null
-                        elif command -v wget &>/dev/null; then
-                            wget -q --show-progress -O "$CKPT_DIR/$QUALITY_CHECKPOINT" \
-                                "https://huggingface.co/$QUALITY_REPO/resolve/main/$QUALITY_CHECKPOINT"
+                        if command -v hf &>/dev/null \
+                            && hf download "$QUALITY_REPO" "$QUALITY_CHECKPOINT" --local-dir "$CKPT_DIR"; then
+                            rm -rf "$CKPT_DIR/.cache" 2>/dev/null || true
                         else
-                            curl -L --progress-bar -o "$CKPT_DIR/$QUALITY_CHECKPOINT" \
-                                "https://huggingface.co/$QUALITY_REPO/resolve/main/$QUALITY_CHECKPOINT"
+                            download_file "https://huggingface.co/$QUALITY_REPO/resolve/main/$QUALITY_CHECKPOINT" \
+                                "$CKPT_DIR/$QUALITY_CHECKPOINT" || true
                         fi
                     fi
                     if [ -f "$CKPT_DIR/$QUALITY_CHECKPOINT" ]; then
@@ -1885,12 +1905,7 @@ else
                     else
                         warn "  Download failed — falling back to SDXL Turbo..."
                         echo "  Downloading SDXL Turbo (~6.5GB)..."
-                        if command -v wget &>/dev/null; then
-                            wget -q --show-progress -O "$CKPT_DIR/$TURBO_CHECKPOINT" "$TURBO_URL"
-                        else
-                            curl -L --progress-bar -o "$CKPT_DIR/$TURBO_CHECKPOINT" "$TURBO_URL"
-                        fi
-                        if [ -f "$CKPT_DIR/$TURBO_CHECKPOINT" ]; then
+                        if download_file "$TURBO_URL" "$CKPT_DIR/$TURBO_CHECKPOINT"; then
                             SELECTED_CHECKPOINT="$TURBO_CHECKPOINT"
                             ok "  SDXL Turbo downloaded as fallback"
                         else
