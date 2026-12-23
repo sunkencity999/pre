@@ -50,7 +50,7 @@ $CONTEXT_FILE = Join-Path $env:USERPROFILE ".pre\context"
 $NUM_CTX = 131072
 if (Test-Path $CONTEXT_FILE) {
     $ctx = "$(Get-Content $CONTEXT_FILE -Raw)".Trim()
-    if ($ctx -match '^\d+$' -and [long]$ctx -ge 1024 -and [long]$ctx -le 2097152) { $NUM_CTX = [int]$ctx }
+    if ($ctx -match '^\d+$' -and [long]$ctx -ge 2048 -and [long]$ctx -le 262144) { $NUM_CTX = [int]$ctx }
 }
 
 function Test-PortOpen {
