@@ -83,6 +83,7 @@ function usage() {
     'While chatting:',
     '  /new      start a fresh session        /session  show the session id',
     '  /computer desktop-control status       /help     this list',
+    '  /compact  summarize the older part of this conversation to free context',
     '  /quit     leave                        Ctrl-C    stop the current run',
     '',
     'The agent can operate desktop apps (the computer tool). Steps that delete,',
@@ -335,6 +336,9 @@ class TerminalClient {
       case 'confirm_request':
         this.confirm(msg);
         break;
+      case 'context_compacted':
+        if (this.running && !msg.forced) this.note(`[context was getting full: ${msg.summarized} earlier messages summarized]`);
+        break;
       case 'error': {
         // An error ends the run: when a reply fails (the model cannot be
         // reached, say) the server sends this and no `done` after it. Waiting
@@ -432,7 +436,8 @@ async function interactive(client, { input = process.stdin, output = process.std
       rl.prompt();
       continue;
     }
-    if (line.startsWith('/')) { output.write('  Unknown command. /help lists them.\n'); rl.prompt(); continue; }
+    // /compact is answered by the server, as a reply to this message
+    if (line.startsWith('/') && !/^\/compact$/i.test(line)) { output.write('  Unknown command. /help lists them.\n'); rl.prompt(); continue; }
     // Not awaited: the loop must keep reading, to answer y/N questions.
     client.send(line).then((result) => {
       if (result.error && !result.aborted) client.note(result.error, 'red');

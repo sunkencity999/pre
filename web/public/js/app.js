@@ -330,6 +330,20 @@
           Chat.addError(msg.message);
         }
         break;
+      // ── Context compaction: on its own when the window fills, or by /compact ──
+      case 'context_compacted':
+        if (!msg.forced) {
+          Chat.addSystemNote(`Context was getting full: ${msg.summarized} earlier message${msg.summarized === 1 ? ' was' : 's were'} summarized. The full transcript is kept.`);
+        }
+        break;
+      case 'compact_result':
+        if (msg.viaMessage) break; // the reply that follows says it
+        if (msg.ok) {
+          Chat.addSystemNote(msg.message);
+        } else {
+          Chat.addError(msg.message);
+        }
+        break;
       case 'escalation_status':
         updateEscalationBadge(msg);
         break;
@@ -756,6 +770,15 @@
     const tierMatch = content.match(/^\/tier\s+(fast|standard|frontier|auto)\s*$/i);
     if (tierMatch) {
       WS.send({ type: 'tier', tier: tierMatch[1].toLowerCase() });
+      input.value = '';
+      input.style.height = 'auto';
+      return;
+    }
+
+    // Intercept /compact — summarize the older part of this conversation now
+    if (/^\/compact\s*$/i.test(content)) {
+      WS.send({ type: 'compact' });
+      Chat.addSystemNote('Summarizing the earlier conversation…');
       input.value = '';
       input.style.height = 'auto';
       return;

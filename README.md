@@ -61,7 +61,7 @@ Most local AI tools follow a generic pattern: wrap an OpenAI-compatible API, con
 
 - **Speed without sacrifice.** 26B-parameter quality at ~4B computational cost. On Apple Silicon with q8_0 quantization (~28 GB, near-lossless), this means **~73 tokens/second** — fast enough that the agent's tool-call-execute-respond loop feels interactive, not glacial.
 
-- **Context without collapse.** Gemma 4 supports up to 262K tokens natively. PRE allocates a **128K token window** — large enough for deep multi-step workflows (read 20 files, chain tool calls, iterate across 82 tools) while cold-loading in under 5 seconds. Auto-compaction at 75% extends effective session length indefinitely.
+- **Context without collapse.** Gemma 4 supports up to 262K tokens natively. PRE allocates a **128K token window** — large enough for deep multi-step workflows (read 20 files, chain tool calls, iterate across 82 tools) while cold-loading in under 5 seconds. Auto-compaction at 80% extends effective session length indefinitely.
 
 - **Strong instruction following.** Gemma 4 handles PRE's `<tool_call>` JSON format consistently — it doesn't hallucinate partial calls, forget to stop after calling a tool, or mangle JSON arguments. This sounds basic, but it's the #1 failure mode that makes local agents unusable.
 
@@ -1196,7 +1196,9 @@ PRE manages Gemma 4's context window with a **consistent token allocation** set 
 Override by editing `~/.pre/context` directly (any value from 2048 to 262144).
 
 - **Context bar** — Shown after every response (color-coded: grey > yellow at 50% > red at 75%). Also visible in the web GUI topbar.
-- **Auto-compaction** — At 75% usage (~98K tokens), older turns are summarized and compressed. The last 6 exchanges are kept intact.
+- **Auto-compaction** — When the conversation passes 80% of the room it has (the window, less the system prompt, the tools and the reply), PRE makes space in two steps. First it trims old tool results to their first lines, which needs no model call and is often enough. If not, everything before a recent tail (about 24K tokens, at least 6 messages, never split between a tool call and its result) is folded into a running summary. All of it is read, in parts sized to the model's window; the summary is saved in `~/.pre/compaction/` and later compactions add only what is new. The session file itself is never rewritten, so the history view, search and rewind still have the full transcript. The chat shows a note when it happens.
+- **Compact on request** — `/compact` in the web GUI or the terminal client (or `POST /api/sessions/<id>/compact`) summarizes the older part of the conversation now, before a large task.
+- **Compaction settings** — Optional `~/.pre/compaction.json`: `{ "threshold": 0.8, "keep_recent_tokens": 24000, "trim_tool_results": true }`, or the environment variables `PRE_COMPACT_THRESHOLD`, `PRE_COMPACT_KEEP_TOKENS` and `PRE_COMPACT_TRIM=0`. Read on every turn; no restart needed.
 - **Tool response cap** — Tool outputs truncated to 8KB to prevent context blowout.
 - **Rewind** — `/rewind N` removes the last N turns to free space.
 - **Channels** — Separate channels for separate tasks to avoid context pollution.
@@ -1218,7 +1220,7 @@ Override by editing `~/.pre/context` directly (any value from 2048 to 262144).
 1. **Check context regularly.** `/context` or the topbar bar in the web GUI.
 2. **Use channels for separate tasks.** Don't mix debugging and feature work.
 3. **Rewind noisy turns.** `/rewind` removes turns that added bulk without value.
-4. **Let auto-compaction work.** It preserves recent context while compressing old turns.
+4. **Let auto-compaction work.** It preserves recent context while compressing old turns. Send `/compact` yourself before starting something large.
 
 ### Scheduling
 

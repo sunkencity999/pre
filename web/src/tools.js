@@ -967,8 +967,12 @@ async function runToolLoop({ sessionId, cwd, send, signal, onConfirmRequest, use
     }
     const systemPrompt = cachedSystemPrompt;
     const history = getSessionMessages(sessionId);
-    // Compress old turns if approaching context limit (runs only when needed)
-    const compressedHistory = await compression.compressIfNeeded(sessionId, history, activeDomains.size);
+    // Compact old turns if approaching context limit (runs only when needed).
+    // The summary is saved, so later turns reuse it; the client is told once.
+    const compressedHistory = await compression.compressIfNeeded(sessionId, history, activeDomains.size, {
+      signal,
+      onEvent: (event) => send(event),
+    });
     const messages = [
       { role: 'system', content: systemPrompt },
       ...compressedHistory,

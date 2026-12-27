@@ -270,6 +270,8 @@ function deleteSession(sessionId) {
   if (!fs.existsSync(filePath)) return false;
   fs.unlinkSync(filePath);
   _sessionCache.delete(sessionId);
+  // The saved summary of a long session goes with it
+  try { require('./compression').forget(sessionId); } catch { /* none saved */ }
   // Clean up display name and project mapping
   const meta = loadMeta();
   let changed = false;

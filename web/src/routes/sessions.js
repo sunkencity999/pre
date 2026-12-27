@@ -52,6 +52,13 @@ router.post('/sessions/:id/rename', (req, res) => {
   res.json({ id, name: name || null });
 });
 
+// Summarize the older part of a session now (the /compact command).
+router.post('/sessions/:id/compact', async (req, res) => {
+  const id = decodeURIComponent(req.params.id);
+  if (!getSession(id).length) return res.status(404).json({ error: 'Session not found' });
+  res.json(await require('../compression').compactSession(id));
+});
+
 router.post('/rewind', (req, res) => {
   const { sessionId, turns } = req.body || {};
   if (!sessionId) return res.status(400).json({ error: 'sessionId required' });
