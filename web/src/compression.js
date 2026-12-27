@@ -413,7 +413,9 @@ async function run(sessionId, messages, activeDomainCount, opts) {
   const before = estimateMessageTokens(view);
   if (!force && before <= threshold) return none(view, 'under');
 
-  const keepTokens = Math.min(cfg.keepTokens, Math.floor(budget / 4));
+  // Asked for by hand, a conversation smaller than the usual tail is still
+  // worth compacting: keep a quarter of it.
+  const keepTokens = Math.min(cfg.keepTokens, Math.floor(budget / 4), force ? Math.max(1500, Math.floor(before / 4)) : Infinity);
   const cut = tailStart(messages, st.covered, keepTokens);
 
   // Step 1: trim old tool results.

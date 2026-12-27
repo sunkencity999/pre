@@ -349,6 +349,11 @@ describe('compression — compaction that keeps what it read', () => {
     const view = await compression.compressIfNeeded('manual', messages, 0);
     expect(view[0].content).toContain('[Compressed conversation context');
 
+    // a conversation smaller than the usual tail is compacted too, when asked
+    const small = await compression.compactNow('manual-small', talk(24, 1500), 0);
+    expect(small.ok).toBe(true);
+    expect(small.summarized).toBeGreaterThan(6);
+
     const nothing = await compression.compactNow('manual-short', talk(4), 0);
     expect(nothing.ok).toBe(false);
     expect(nothing.message).toMatch(/too short/);
