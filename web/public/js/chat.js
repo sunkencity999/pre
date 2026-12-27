@@ -826,11 +826,13 @@ const Chat = (() => {
           }
 
           // Artifact → artifact card
-          if (toolName === 'artifact') {
+          // Artifact or interactive data table → artifact card
+          if (toolName === 'artifact' || toolName === 'data_view') {
             const pathMatch = body.match(/View at: (\/artifacts\/[^\s]+)/);
             if (pathMatch) {
-              const titleMatch = body.match(/Artifact saved: .+\/([^\/]+)\.\w+/);
-              addArtifactCard(titleMatch ? decodeURIComponent(titleMatch[1]).replace(/_/g, ' ') : 'Artifact', pathMatch[1], 'html');
+              const titleMatch = body.match(/Artifact saved: .+\/([^\/]+)\.\w+/) || body.match(/^(?:Interactive table created|Artifact):\s*(.+)/);
+              const cardTitle = titleMatch ? titleMatch[1].trim().replace(/\s*\(\d+.*$/, '').replace(/_/g, ' ') : 'Artifact';
+              addArtifactCard(cardTitle, pathMatch[1], 'html');
               renderedRich = true;
               continue;
             }
