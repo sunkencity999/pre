@@ -414,8 +414,10 @@ async function run(sessionId, messages, activeDomainCount, opts) {
   if (!force && before <= threshold) return none(view, 'under');
 
   // Asked for by hand, a conversation smaller than the usual tail is still
-  // worth compacting: keep a quarter of it.
-  const keepTokens = Math.min(cfg.keepTokens, Math.floor(budget / 4), force ? Math.max(1500, Math.floor(before / 4)) : Infinity);
+  // worth compacting: keep a quarter of it. Only the first time, though. Once
+  // there is a summary the usual tail applies, or each /compact would eat
+  // further into the recent turns.
+  const keepTokens = Math.min(cfg.keepTokens, Math.floor(budget / 4), force && !st.covered ? Math.max(1500, Math.floor(before / 4)) : Infinity);
   const cut = tailStart(messages, st.covered, keepTokens);
 
   // Step 1: trim old tool results.
@@ -438,9 +440,7 @@ async function run(sessionId, messages, activeDomainCount, opts) {
   if (cut <= st.covered) return none(view, 'nothing-old');
   const chunkTokens = Math.max(1500, Math.min(CHUNK_MAX_TOKENS, Math.floor(ctx / 2) - SUMMARY_MAX_TOKENS));
   const chunks = chunksOf(messages, st.covered, cut, Math.floor(chunkTokens * charsPerToken), cfg.trim);
-  // Too little to be worth a model call. By hand that only holds once there is
-  // a summary: a second /compact right after the first has nothing to add.
-  if ((!force || st.covered) && chunks.reduce((n, c) => n + c.text.length, 0) < 500 * charsPerToken) return none(view, force ? 'nothing-old' : 'too-little');
+  if (!force && chunks.reduce((n, c) => n + c.text.length, 0) < 500 * charsPerToken) return none(view, 'too-little');
 
   console.log(`[compression] Session ${sessionId}: ${force ? `compacting on request at ${now} tokens` : `${now} tokens exceeds ${Math.round(threshold)} threshold`} (budget: ${budget}). Folding ${cut - st.covered} messages in ${chunks.length} part(s)...`);
 
