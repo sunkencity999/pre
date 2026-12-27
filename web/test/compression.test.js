@@ -349,6 +349,13 @@ describe('compression — compaction that keeps what it read', () => {
     const view = await compression.compressIfNeeded('manual', messages, 0);
     expect(view[0].content).toContain('[Compressed conversation context');
 
+    // asked again at once, there is nothing to add
+    streamChat.mockClear();
+    const again = await compression.compactNow('manual', messages, 0);
+    expect(again.ok).toBe(false);
+    expect(again.message).toMatch(/nothing older/);
+    expect(streamChat).not.toHaveBeenCalled();
+
     // a conversation smaller than the usual tail is compacted too, when asked
     const small = await compression.compactNow('manual-small', talk(24, 1500), 0);
     expect(small.ok).toBe(true);

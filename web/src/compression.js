@@ -438,7 +438,9 @@ async function run(sessionId, messages, activeDomainCount, opts) {
   if (cut <= st.covered) return none(view, 'nothing-old');
   const chunkTokens = Math.max(1500, Math.min(CHUNK_MAX_TOKENS, Math.floor(ctx / 2) - SUMMARY_MAX_TOKENS));
   const chunks = chunksOf(messages, st.covered, cut, Math.floor(chunkTokens * charsPerToken), cfg.trim);
-  if (!force && chunks.reduce((n, c) => n + c.text.length, 0) < 500 * charsPerToken) return none(view, 'too-little');
+  // Too little to be worth a model call. By hand that only holds once there is
+  // a summary: a second /compact right after the first has nothing to add.
+  if ((!force || st.covered) && chunks.reduce((n, c) => n + c.text.length, 0) < 500 * charsPerToken) return none(view, force ? 'nothing-old' : 'too-little');
 
   console.log(`[compression] Session ${sessionId}: ${force ? `compacting on request at ${now} tokens` : `${now} tokens exceeds ${Math.round(threshold)} threshold`} (budget: ${budget}). Folding ${cut - st.covered} messages in ${chunks.length} part(s)...`);
 
