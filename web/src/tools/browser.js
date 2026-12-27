@@ -66,12 +66,38 @@ async function ensurePage() {
  */
 async function takeScreenshot(fullPage = false) {
   const p = await ensurePage();
-  const buffer = await p.screenshot({
+  const shot = await p.screenshot({
     type: 'png',
     fullPage,
-    encoding: 'binary',
+    encoding: 'base64',
   });
-  return buffer.toString('base64');
+  return toBase64(shot);
+}
+
+/**
+ * Picture bytes as base64. Puppeteer returns a Uint8Array (a Buffer, before
+ * version 22), and a Uint8Array's toString() ignores its argument: it gave
+ * "137,80,78,71,..." where the picture should be, which no model and no
+ * viewer can read.
+ */
+function toBase64(shot) {
+  if (typeof shot === 'string') return shot;
+  return Buffer.from(shot.buffer, shot.byteOffset, shot.byteLength).toString('base64');
+}
+
+/**
+ * Read something from the page, once more if the page moved on meanwhile: a
+ * site that redirects after loading (a consent or "checking your browser"
+ * step) destroys the context the first read ran in.
+ */
+async function onSettledPage(p, read) {
+  try {
+    return await read();
+  } catch (err) {
+    if (!/Execution context was destroyed|detached|Cannot find context/i.test(String(err && err.message))) throw err;
+    await p.waitForNavigation({ waitUntil: 'domcontentloaded', timeout: 5000 }).catch(() => {});
+    return read();
+  }
 }
 
 /**
@@ -88,14 +114,14 @@ async function browserAction(args) {
       if (!url) return 'Error: url is required for navigate';
       const p = await ensurePage();
       await p.goto(url, { waitUntil: 'domcontentloaded', timeout: 15000 });
-      const title = await p.title();
-      const screenshot = await takeScreenshot();
+      const title = await onSettledPage(p, () => p.title());
       // Extract page text so the result is useful even without vision (e.g. sub-agents)
-      const text = await p.evaluate(() => {
+      const text = await onSettledPage(p, () => p.evaluate(() => {
         const main = document.querySelector('main, article, [role="main"], .content, #content');
         const target = main || document.body;
-        return target.innerText.slice(0, 8000);
-      });
+        return target ? target.innerText.slice(0, 8000) : '';
+      }));
+      const screenshot = await takeScreenshot();
       return JSON.stringify({
         action: 'navigate',
         url: p.url(),
@@ -311,4 +337,4 @@ function isAvailable() {
   return !!findChrome();
 }
 
-module.exports = { browserAction, isAvailable };
+module.exports = { browserAction, isAvailable, _toBase64: toBase64, _onSettledPage: onSettledPage };
