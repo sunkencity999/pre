@@ -31,6 +31,6 @@
     "stealth-siphon": "github:sunkencity999/stealthsiphon#fb0133d0feac591352fa6b03cd7f41120b3e06da"
   },
   "devDependencies": {
-    "jest": "^30.4.2"
+    "jest": "^30.5.2"
   }
 }
