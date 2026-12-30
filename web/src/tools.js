@@ -1033,22 +1033,10 @@ async function runToolLoop({ sessionId, cwd, send, signal, onConfirmRequest, use
     }
     const tools = lastAllowedTurn ? [] : cachedTools;
 
-    // Budget must be generous — Gemma 4 extended thinking consumes num_predict
-    // before producing visible response tokens. With 128K context and free local
-    // inference, we maximize output capacity so reports and research are thorough.
-    // Remote providers get capped to their configured max_tokens to control costs.
-    const provider = getActiveProvider();
-    // Doubled from 32768/49152 so research-style replies have headroom to be
-    // detailed instead of pithy. Capped at 65536 on subsequent turns to leave
-    // room in the 128K context for accumulated tool results + thinking.
-    const baseMax = turn === 0 ? 65536 : 65536;
-    // Escalation overrides provider routing — treat its remote-shaped (OpenAI-compat)
-    // dispatcher as local for budgeting purposes, and skip thinking (most escalation
-    // models aren't Gemma and don't speak its think-tag protocol).
-    const isRemote = !_forceLocal && !_escalate && (provider.type === 'openai' || provider.type === 'azure' || provider.type === 'anthropic' || provider.type === 'gemini');
-    let maxTokens = isRemote
-      ? Math.min(baseMax, provider.max_tokens || 4096)
-      : baseMax;
+    // Context headroom is local to this conversation. The selected transport
+    // applies the actual provider's output limit after routing, exactly once.
+    const provider = _forceLocal || _escalate ? {type:'ollama'} : getActiveProvider();
+    const isRemote = !require('./inference').traits(provider).local;
     // Never let (prompt + requested output) exceed the model's context window:
     // remote APIs hard-reject ("maximum context length is N tokens… total …"),
     // and local Ollama silently truncates. Compression shrinks OLD turns, but a
@@ -1056,14 +1044,10 @@ async function runToolLoop({ sessionId, cwd, send, signal, onConfirmRequest, use
     // so cap the OUTPUT request to the room actually left. The token estimator is
     // calibrated to real prompt_eval counts each turn.
     const inputEst = compression.estimateMessageTokens(messages);
-    const OUTPUT_SAFETY = 2048;
     const ctxMax = contextWindow.current();
-    const room = ctxMax - inputEst - OUTPUT_SAFETY;
-    if (maxTokens > room) {
-      const capped = Math.max(256, room);
-      console.log(`[tool-loop] Capping output ${maxTokens}→${capped} (input≈${inputEst}, ctx=${ctxMax}) to avoid context overflow`);
-      maxTokens = capped;
-    }
+    const room = ctxMax - inputEst - Math.min(2048, Math.floor(ctxMax / 8));
+    if (room < 1) throw new Error('No room for a reply. Shorten the input or start a new conversation.');
+    const maxTokens = Math.min(65536, room);
 
     const result = await streamChat({
       messages,
@@ -1161,7 +1145,7 @@ async function runToolLoop({ sessionId, cwd, send, signal, onConfirmRequest, use
         const retryMessages = [...messages, { role: 'user', content: 'You returned an empty reply. Answer me now in plain text based on the information and any tool results above. If nothing relevant was found, say so briefly and suggest a next step.' }];
         const retry = await streamChat({
           messages: retryMessages,
-          maxTokens: 8192,
+          maxTokens: Math.min(8192, maxTokens),
           signal,
           forceLocal: _forceLocal || false,
           escalate: _escalate || false,

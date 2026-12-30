@@ -271,7 +271,7 @@
     // Max Tokens
     html += '<div style="margin-bottom:14px">';
     html += '<label style="font-size:0.8rem;color:var(--text-muted);display:block;margin-bottom:4px">Max Tokens per Response</label>';
-    html += `<input id="provider-max-tokens" type="number" value="${provOpenai.max_tokens || 4096}" min="256" max="128000" step="256" style="${inputStyle}">`;
+    html += `<input id="provider-max-tokens" type="number" value="${provOpenai.max_tokens || ''}" placeholder="Automatic" min="1" max="400000" step="1" style="${inputStyle}">`;
     html += '</div>';
 
     // Buttons
@@ -1806,7 +1806,7 @@
         groq:       { url: 'https://api.groq.com/openai/v1', model: 'llama-3.3-70b-versatile', tokens: 8192 },
         together:   { url: 'https://api.together.xyz/v1', model: 'meta-llama/Llama-3.3-70B-Instruct-Turbo', tokens: 4096 },
         openrouter: { url: 'https://openrouter.ai/api/v1', model: 'anthropic/claude-sonnet-4', tokens: 8192 },
-        vllm:       { url: 'http://localhost:8000/v1', model: '', tokens: 4096 },
+        vllm:       { url: 'http://localhost:8000/v1', model: '', tokens: '' },
       };
       const p = presets[preset];
       if (!p) return;
@@ -1855,7 +1855,7 @@
         base_url: (document.getElementById('provider-url') || {}).value || '',
         api_key: (document.getElementById('provider-key') || {}).value || '',
         model: (document.getElementById('provider-model') || {}).value || '',
-        max_tokens: parseInt((document.getElementById('provider-max-tokens') || {}).value, 10) || 4096,
+        max_tokens: parseInt((document.getElementById('provider-max-tokens') || {}).value, 10) || null,
       };
       if (!config.base_url || !config.model) {
         const resultEl = document.getElementById('provider-test-result');

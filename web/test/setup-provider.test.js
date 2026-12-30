@@ -86,8 +86,11 @@ describe('an OpenAI-compatible endpoint', () => {
     expect(r.out).toContain('Context window:  200,000 tokens (reported by the model server)');
     expect(saved()._provider).toEqual({
       active: 'openai',
-      openai: { base_url: `${base}/v1`, api_key: 'sk-typed-key', model: 'beta-large', max_tokens: 4096 },
+      openai: { base_url: `${base}/v1`, api_key: 'sk-typed-key', model: 'beta-large' },
     });
+    // No answer limit was requested. Persisting the cloud default here
+    // would override automatic budgeting for a local model on every turn.
+    expect(require('../src/inference').outputLimit({type:'openai',...saved()._provider.openai})).toBe(65536);
     for (const c of calls('GET /v1/models')) expect(c.headers.authorization).toBe('Bearer sk-typed-key');
     expect(calls('POST /v1/chat/completions')[0].headers.authorization).toBe('Bearer sk-typed-key');
   });

@@ -7,6 +7,7 @@ const crypto = require('crypto');
 const { AsyncLocalStorage } = require('async_hooks');
 const { MODEL, MODEL_CTX, OLLAMA_PORT } = require('./constants');
 const { getProvider } = require('./connections');
+const inference = require('./inference');
 
 // Per-async-context provider override. Lets the multi-model router (or any
 // caller) swap the active provider for one tool-loop turn without touching the
@@ -64,13 +65,13 @@ function _streamChatOllama({ messages, tools, maxTokens = 8192, onToken, signal,
       model: model || MODEL,
       stream: true,
       keep_alive: '24h',
-      ...(think === false ? { think: false } : {}),
+      ...(typeof think === 'boolean' ? { think } : {}),
       options: {
-        num_predict: maxTokens,
-        num_ctx: MODEL_CTX,
         repeat_penalty: 1.1,
         repeat_last_n: 256,
         ...(extraOptions || {}),
+        num_predict: maxTokens,
+        num_ctx: MODEL_CTX,
       },
       messages,
       ...(tools && tools.length > 0 ? { tools } : {}),
@@ -94,7 +95,15 @@ function _streamChatOllama({ messages, tools, maxTokens = 8192, onToken, signal,
       },
     }, (res) => {
       if (res.statusCode !== 200) {
-        console.error(`[ollama] HTTP ${res.statusCode} from Ollama`);
+        let detail = '';
+        res.on('data', chunk => { if (detail.length < 4096) detail += chunk; });
+        res.on('error', reject);
+        res.on('end', () => {
+          const err = new Error('Ollama HTTP ' + res.statusCode + (/\bthink\b/i.test(detail) ? ' (think)' : /\btemperature\b/i.test(detail) ? ' (temperature)' : ''));
+          err.httpStatus = res.statusCode;
+          reject(err);
+        });
+        return;
       }
       let response = '';
       let thinking = '';
@@ -324,18 +333,18 @@ function providerErrorText(error) {
  * Stream a chat request to an OpenAI-compatible API via SSE.
  * Returns the same { response, toolCalls, stats } shape as the Ollama path.
  */
-function _streamChatOpenAI({ messages, tools, maxTokens = 8192, onToken, signal, provider }) {
+function _streamChatOpenAI({ messages, tools, maxTokens = 8192, onToken, signal, provider, extraOptions, reasoningEffort, effortSupported, responseFormat }) {
   return new Promise((resolve, reject) => {
     let aborted = false;
     let cutOff = false; // the answer stopped at the token limit (reported as `truncated`)
 
-    const effectiveMax = Math.min(maxTokens, provider.max_tokens || 4096);
+    const effectiveMax = inference.outputLimit(provider, maxTokens);
 
     // Build request body — OpenAI / Azure chat completions format
     const isAzure = provider.type === 'azure';
     // Azure newer models (GPT 5.5+, o-series) require max_completion_tokens;
     // standard OpenAI-compatible APIs use max_tokens.
-    const tokenParam = isAzure
+    const tokenParam = inference.traits(provider).completionTokens
       ? { max_completion_tokens: effectiveMax }
       : { max_tokens: effectiveMax };
 
@@ -399,6 +408,8 @@ function _streamChatOpenAI({ messages, tools, maxTokens = 8192, onToken, signal,
       stream: true,
       stream_options: { include_usage: true },
       ...tokenParam,
+      ...inference.chatOptions(effortSupported ? {...provider, reasoning_effort:true} : provider, extraOptions, reasoningEffort),
+      ...(responseFormat ? { response_format: responseFormat } : {}),
       messages: normalizedMessages,
       ...(tools && tools.length > 0 ? { tools } : {}),
     };
@@ -443,7 +454,17 @@ function _streamChatOpenAI({ messages, tools, maxTokens = 8192, onToken, signal,
             const parsed = JSON.parse(errData);
             msg = parsed.error?.message || parsed.error?.type || msg;
           } catch {}
-          reject(new Error(`Remote API error: ${msg}`));
+          // Rejected parameters can be removed before any stream starts. A
+          // partial response, auth error or transient outage is never retried.
+          if ([400,422].includes(res.statusCode) && !signal?.aborted &&
+              ['temperature','top_p','reasoning_effort'].some(k =>
+                Object.hasOwn(bodyObj,k) && new RegExp('\\b'+k+'\\b','i').test(msg))) {
+            return _streamChatOpenAI({messages,tools,maxTokens,onToken,signal,provider,responseFormat})
+              .then(r => { r.stats.controls_rejected = true; resolve(r); }, reject);
+          }
+          const err = new Error(`Remote API error: ${msg}`);
+          err.httpStatus = res.statusCode;
+          reject(err);
         });
         return;
       }
@@ -529,6 +550,7 @@ function _streamChatOpenAI({ messages, tools, maxTokens = 8192, onToken, signal,
                 prompt_eval_count: parsed.usage.prompt_tokens || 0,
                 eval_count: parsed.usage.completion_tokens || 0,
                 total_tokens: parsed.usage.total_tokens || 0,
+                reasoning_tokens: parsed.usage.completion_tokens_details?.reasoning_tokens,
               };
             }
             continue;
@@ -611,6 +633,7 @@ function _streamChatOpenAI({ messages, tools, maxTokens = 8192, onToken, signal,
               prompt_eval_count: parsed.usage.prompt_tokens || 0,
               eval_count: parsed.usage.completion_tokens || 0,
               total_tokens: parsed.usage.total_tokens || 0,
+              reasoning_tokens: parsed.usage.completion_tokens_details?.reasoning_tokens,
             };
           }
         }
@@ -1284,7 +1307,7 @@ function streamChat(opts) {
         base_url: provider.base_url || `http://127.0.0.1:${provider.port || 8080}`,
         api_key: '', // No auth for local server
         model: 'local', // Placeholder — server uses its loaded model
-        max_tokens: opts.maxTokens || 49152,
+        max_tokens: provider.max_tokens || opts.maxTokens || 49152,
       };
       // Start llama-server if nothing is answering yet (first message after an
       // install, or after the server was stopped); a model load can take a minute.
@@ -1302,7 +1325,7 @@ function streamChat(opts) {
         base_url: base + '/v1',
         api_key: '',
         model: 'local',
-        max_tokens: opts.maxTokens || 4096,
+        max_tokens: provider.max_tokens || opts.maxTokens || 4096,
       };
       return _streamChatOpenAI({ ...opts, provider: tgProvider });
     }

@@ -148,7 +148,7 @@ function outputReserve(ctx) {
     const getActiveProvider = require('./ollama').getActiveProvider;
     const p = typeof getActiveProvider === 'function' ? getActiveProvider() : null;
     if (p && ['openai', 'azure', 'anthropic', 'gemini'].includes(p.type)) {
-      reserve = Math.min(OUTPUT_RESERVE_MAX, parseInt(p.max_tokens, 10) || 4096);
+      reserve = require('./inference').outputLimit(p, OUTPUT_RESERVE_MAX);
     }
   } catch { /* no provider to ask: the default */ }
   return Math.min(reserve, Math.floor(ctx / 2));

@@ -408,7 +408,9 @@ function getFrontierProvider() {
     base_url: baseUrl,
     api_key: saved.api_key || '',
     model: saved.model || '',
-    max_tokens: parseInt(saved.max_tokens, 10) || 4096,
+    ...(parseInt(saved.max_tokens, 10) > 0 ? {max_tokens:parseInt(saved.max_tokens, 10)} :
+      type === 'openai' ? {} : {max_tokens:4096}),
+    ...(typeof saved.metered === 'boolean' ? {metered:saved.metered} : {}),
   };
   if (type === 'anthropic') out.api_version = saved.api_version || '2023-06-01';
   if (type === 'azure') out.api_version = saved.api_version || '2024-10-21';
