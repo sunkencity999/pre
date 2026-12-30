@@ -1,40 +1,16 @@
-# PRE 2.0 Web GUI
+# PRE web app guide
 
-A local AI operating system for macOS, Windows, and Linux. 82 tools, autonomous background agents, multi-model routing, calibrated self-knowledge, knowledge graph, desktop automation, document intelligence, voice interface, 17 enterprise integrations, event-driven triggers, self-architecting virtual tools, relevance-ranked memory, and a full management GUI — all running on your hardware with zero cloud dependency. Optionally connect any OpenAI-compatible API, Azure AI Foundry, or Anthropic endpoint for cloud inference.
+[Install PRE](../README.md#install-pre) · [Try a task](../README.md#one-task-three-ways-to-learn) · [Permissions and data flow](../README.md#what-you-control) · [Operator reference](../docs/REFERENCE.md)
 
-PRE is not a chatbot with a few tools bolted on. It is a **vertically integrated AI platform** that controls your desktop, reads your email, searches your documents semantically, reacts to file changes, speaks and listens, records and replays workflows, schedules autonomous tasks, runs background agents that survive sleep and reboot, learns from its own performance, and connects to every enterprise tool your team uses — through a single conversational interface backed by Google Gemma 4 26B running locally at ~73 tokens/second.
+The web app and cross-platform terminal share the same agent server. Run shell commands from the repository root unless a section names another directory. This guide covers setup and individual features. Examples assume the relevant tools, operating system permissions, models and services are available.
 
----
-
-## What Sets PRE Apart
-
-| Capability | What It Means |
-|-----------|---------------|
-| **Data sovereignty** | Every token, prompt, screenshot, and tool result stays on your machine. Nothing leaves. ITAR-safe, HIPAA-compatible, zero exposure. |
-| **Background agents** | Fire-and-forget autonomous agents that run multi-hour tasks, checkpoint every tool turn, and survive sleep/hibernate/reboot. No other local agent offers this. *(2.0)* |
-| **Multi-model routing** | Classify messages by complexity, route to fast (`pre-gemma4-fast`, ~140 tok/s) / standard / frontier models automatically. *(2.0)* |
-| **Dual inference backend** | Ollama or llama.cpp server — installer auto-selects the best backend for your GPU. NVIDIA gets llama.cpp (Flash Attention + grammar); Apple Silicon gets Ollama. |
-| **Parallel inference** | 2-slot inference queue: user chat gets priority, background agents run in a secondary slot without blocking. No more waiting for cron jobs to finish. |
-| **Self-knowledge** | Calibrated confidence across 12 tool categories. PRE knows where it excels and where to be careful — injected into every system prompt. *(2.0)* |
-| **Knowledge graph** | Entity-relationship graph over memory — extracts people, projects, tools, and concepts from conversations; graph traversal surfaces connections flat search misses. *(2.0)* |
-| **Runtime self-awareness** | Every prompt includes operational state: confidence scores, agent counts, trigger status, memory/graph stats. The model always knows what it has. *(2.0)* |
-| **Training data export** | Export session history as ChatML/Alpaca/ShareGPT/DPO fine-tuning data. Train a personal LoRA from your own workflows. *(2.0)* |
-| **Desktop automation** | Computer Use + Workflow recording: PRE reads an app's buttons, fields and menus and operates it by name (vision fallback for anything else). Record actions, replay on demand. |
-| **Document intelligence** | Local RAG indexes your files and searches by meaning, not keywords. Powered by `nomic-embed-text` embeddings. |
-| **Voice interface** | Hold-to-record microphone in the GUI. Whisper transcribes locally; TTS speaks responses (macOS `say` / Windows SAPI). No audio leaves your machine. |
-| **Event-driven triggers** | File watchers, webhooks, and polling monitors that fire prompts automatically. PRE reacts to your environment without being asked. |
-| **Enterprise integrations** | 17 services (Jira, Confluence, ServiceNow, SharePoint, Slack, Linear, Zoom, Figma, Asana, Gmail, Drive, GitHub, Smartsheet, Dynamics 365, Telegram, Brave, Wolfram) in one interface. |
-| **Autonomous scheduling** | Cron jobs run server-side — daily briefings, monitoring, reports — even when you're not at the computer. |
-| **Persistent memory** | Auto-extracted from conversations, age-tracked, relevance-ranked via embeddings. PRE gets smarter over weeks and months. |
-| **Self-architecting tools** | Create reusable parameterized tools at runtime from prompt templates, recorded workflows, or multi-step chains. PRE extends its own capabilities. |
-| **Live artifacts** | HTML dashboards that auto-refresh with real-time data — calendar, email, system stats, reminders — no manual updates. |
-| **Parallel sub-agents** | Spawn multiple research agents that run concurrently, each with their own session and tools. Results collected and synthesized automatically. |
-| **Background process monitor** | Start long-running commands (builds, servers, watchers), check their output periodically, and stop them when done — without blocking the conversation. |
-| **Zero marginal cost** | No API pricing, no rate limits, no seat fees. Every prompt, every scheduled job, every background agent — free. |
-| **MCP server** | Frontier models (Claude, Codex, Gemini) can delegate execution-heavy tasks to PRE, saving thousands in API tokens. |
-| **Full GUI management** | Sidebar panels for triggers, RAG indexes, workflows, memory, cron jobs, agent feed, and settings — everything is visual, not just CLI. |
-
----
+| I want to… | Start here |
+| --- | --- |
+| Set up a model | [Provider choices](#where-the-model-runs) and [context sizing](#context-window-auto-sizing) |
+| Use the desktop or browser | [Computer use](#computer-use-desktop-automation), [host bridge](#from-a-container-the-host-bridge) and [web reading](#reading-the-web-web_fetch) |
+| Bring in a source | [Native apps](#native-app-integrations), [cloud accounts](#cloud-integrations) and [document indexes](#local-rag-document-intelligence) |
+| Reuse work | [Memory](#memory-system), [workflows](#workflow-capture-and-replay), [triggers](#event-driven-triggers) and [schedules](#cron-scheduler) |
+| Evaluate or integrate the agent | [Checkride](#checkride), [MCP server](#mcp-server) and [tutorials](#table-of-contents) |
 
 ## Quick Start
 
@@ -83,7 +59,7 @@ The icons run `pre-open.js` (`src/app-launcher.js`): `node pre-open.js [gui|term
 
 ### Where the model runs
 
-All three installers ask this once, before anything is downloaded: **Ollama** (Gemma 4 on this machine, the default), **llama.cpp** (the same model through `llama-server`, which PRE starts itself), **LM Studio** (a model you already have there), or **an API endpoint** (OpenAI-compatible, Azure, or Anthropic). The last two need no GPU and no model download.
+All three installers offer Ollama, llama.cpp, LM Studio and an API endpoint. Ollama and llama.cpp can download weights for local inference. LM Studio uses your existing setup. An endpoint can run on this machine, on your network or with a hosted provider.
 
 | | macOS / Linux | Windows |
 |---|---|---|
@@ -92,7 +68,7 @@ All three installers ask this once, before anything is downloaded: **Ollama** (G
 | LM Studio | `--lmstudio` | `-LMStudio` |
 | API endpoint | `--endpoint URL` `[--endpoint-type openai\|azure\|anthropic]` `[--endpoint-model NAME]` `[--endpoint-api-version V]` `[--endpoint-context TOKENS]` | `-Endpoint URL` `[-EndpointType …]` `[-EndpointModel NAME]` `[-EndpointApiVersion V]` `[-EndpointContext TOKENS]` |
 
-The API key is typed at a hidden prompt, or read from the environment variable `PRE_PROVIDER_API_KEY` (for `--yes` / `-Yes` installs). It is never taken from the command line. The installer sends one test request and saves the result in `~/.pre/connections.json`; a second run keeps it.
+Enter the API key at the hidden prompt, or supply it through `PRE_PROVIDER_API_KEY` for an unattended install. The installer tests the endpoint and saves the connection in `~/.pre/connections.json`. Keep this file private.
 
 Two small programs do this work and need nothing but Node.js, so they run before `npm install`:
 
@@ -105,58 +81,21 @@ With the llama.cpp choice the PRE server starts `llama-server` when it starts an
 
 ### Manual (any platform)
 
-```bash
-cd web && npm install   # First time only
-node server.js          # http://localhost:7749
+For a development checkout with Node.js and a configured model server, run the following commands from the repository root. This starts the app without the platform installer’s model setup or launcher shortcuts.
+
+```sh
+cd web
+npm ci
+node server.js
 ```
 
 ## Features
 
-- **Computer Use** — operates any desktop app on macOS, Windows and Linux by its named buttons, fields and menus (accessibility APIs), with risky steps confirmed first, a Live View of what it is doing, and the screenshot + mouse/keyboard loop as fallback
-- **Checkride** — rates the model you are running on your own past work: replays moments from your sessions (nothing is run; recorded results stand in for the tools), scores the step it takes against the step you accepted, and keeps every correction you gave as a test. See [Checkride](#checkride)
-- **Real-time streaming** via WebSocket — tokens appear as the model generates them
-- **Full tool execution** — 82 tools run server-side with multi-turn agentic loop (up to 35 tool calls per prompt)
-- **Local image generation** — ComfyUI + Stable Diffusion XL on Apple Silicon GPU, inline image preview in chat
-- **Auto-start at login** — optional auto-start keeps the web GUI running in the background (macOS LaunchAgent / Windows Startup folder); toggle from Settings
-- **Local RAG** — index directories and search by meaning using `nomic-embed-text` embeddings; incremental re-indexing, paragraph-aware chunking
-- **Event-driven triggers** — file watchers, webhooks, and polling monitors that fire prompts automatically when things change
-- **Self-architecting virtual tools** — create reusable parameterized tools at runtime from prompt templates, recorded workflows, or multi-step tool chains
-- **Relevance-ranked memory** — embedding-based semantic ranking ensures the most relevant memories and experiences are injected into context, not just the most recent
-- **Graceful cancellation** — Stop button immediately cancels hung tool execution via abort signals; 30-second HTTP timeouts prevent indefinite hangs on cloud API calls
-- **Voice interface** — speech-to-text via local Whisper, text-to-speech via macOS `say` or Windows SAPI; all audio stays on your machine
-- **Workflow capture and replay** — record Computer Use action sequences and replay them at configurable speed
-- **Live artifacts** — HTML dashboards that auto-refresh with real-time data from Calendar, Mail, Reminders, and system stats via built-in `/api/live/*` endpoints
-- **Parallel sub-agents** — spawn multiple research agents that run concurrently via `Promise.all`; tool execution (web fetches, file reads) runs in parallel
-- **Background agents** *(2.0)* — fire-and-forget autonomous agents that run long tasks with GPU-serialized queue, turn-level checkpointing, and sleep/reboot recovery via Smart Interrupt
-- **Dual inference backend** — Ollama (default) or llama.cpp server (Flash Attention + GBNF grammar constraints for NVIDIA GPUs); installer auto-selects based on hardware
-- **Structured output repair** — JSON Schema-constrained 4th-level fallback for malformed tool call arguments via Ollama `format` parameter; near-zero tool call failures
-- **Parallel inference** — 2-slot inference queue with user priority; background agents and cron jobs run in a secondary slot without blocking user chat (when RAM headroom ≥16 GB)
-- **Prefix cache stabilization** — system prompt split into stable prefix (identity, rules) and dynamic suffix (memory, date, cwd) so the KV cache prefix survives across requests
-- **Multi-model router** *(2.0)* — classify messages by complexity and route to fast/standard/frontier model tiers automatically; default fast model is `pre-gemma4-fast` (Gemma 4 E2B, ~140 tok/s, thinking disabled)
-- **Calibrated self-knowledge** *(2.0)* — tracks tool outcomes across 12 categories, computes confidence scores, injects strengths/weaknesses into system prompt
-- **Knowledge graph** *(2.0)* — entity-relationship graph over memory with LLM-powered extraction, typed edges (works_on, uses, depends_on, etc.), graph traversal queries, and embedding-based context injection — surfaces connections flat search would miss
-- **Runtime self-awareness** *(2.0)* — every system prompt includes a `<self_awareness>` block with confidence scores, active agent/trigger/cron counts, memory/experience/graph stats, and router state — the model always knows what it has
-- **Training data export** *(2.0)* — export session history as ChatML/Alpaca/ShareGPT/DPO fine-tuning data with quality filtering
-- **Progressive skill intelligence** *(2.0)* — auto-discovers reusable skill patterns from tool chains, generates behavioral guidance (decision trees, failure handling, quality criteria), tracks effectiveness, and injects guidance proportional to relevance (full instructions for strong matches, one-liners for partial)
-- **Agent Feed panel** *(2.0)* — unified view of all agent activity (cron, triggers, sub-agents, background agents) with status badges, cancel buttons, and session links
-- **Background process monitor** — start, read output from, and stop long-running commands without blocking the conversation
-- **Argus companion** — an interactive session observer that watches PRE work, diagnoses errors with actionable fixes, relates observations to your stated goal, and supports reply-to-reaction micro-conversations
-- **Auto-sized context window** — the installer detects available memory headroom (RAM minus model size) and sets the optimal context window (8K–128K); no manual tuning needed
-- **Shared sessions** — same JSONL format as CLI, fully interchangeable
-- **Projects** — group related sessions into collapsible project folders with drag-and-drop
-- **Connections GUI** — configure all integrations from Settings (gear icon in sidebar)
-- **Persistent memory** — file-based memory system with auto-extraction, age annotations, and a GUI browser
-- **Two themes** — Dark and Light
-- **Calendas Plus typography** — serif display font for headings
-- **Thinking indicator** — animated bouncing dots during model's first-token latency
-- **Tool confirmation dialogs** — dangerous tools require approval
-- **Context tracking** — live context window usage bar
-- **Auto-generated titles** — sessions are named from the first message
-- **Responsive** — three-panel desktop, hamburger drawer on mobile
+See the [generated tool catalog](../docs/TOOLS.md) for built-in tool definitions. A particular session can have fewer tools or additional custom and MCP tools. The [agent loop](src/tools.js) can use several tools in one round.
 
-## Native App Integrations (Zero Config)
+## Native App Integrations
 
-These tools work immediately with no setup — they use native platform APIs and whatever accounts you've already configured. No OAuth flows, no API keys, no developer console.
+Native integrations use accounts already configured on that machine. Availability depends on the operating system, installed apps and permissions. The first request may trigger an OS permission prompt.
 
 | Tool | macOS | Windows | Linux | Actions |
 |------|-------|---------|-------|---------|
@@ -189,7 +128,7 @@ For advanced email features (threading, labels, batch operations, Drive/Docs), t
 
 ## Cloud Integrations
 
-All cloud integrations are configured through the Settings panel (gear icon in sidebar footer). Credentials are stored in `~/.pre/connections.json` and never exposed to the browser.
+Use **Settings** in the sidebar to configure connections. Protect `~/.pre/connections.json` as you would any file containing credentials. Calls to an integration send data to that service.
 
 | Service | Auth | Actions |
 |---------|------|---------|
@@ -212,9 +151,9 @@ All cloud integrations are configured through the Settings panel (gear icon in s
 
 ## Computer Use (Desktop Automation)
 
-PRE can operate **any desktop application** on macOS, Windows and Linux. It reads the app's own buttons, fields and menus through the operating system's accessibility interface and acts on them by name — "click Save", "type into Subject", "File > Export…" — instead of guessing pixel positions from a picture. When an app exposes nothing readable (a game, a canvas, a remote desktop), it falls back by itself to the screenshot → vision → click loop.
+PRE can operate supported apps on macOS, Windows and Linux. It can address accessible buttons, fields and menus by name. For a canvas or a window without useful element names, a vision-capable model may be able to work from screenshots and coordinates.
 
-Everything runs locally. No picture of your screen leaves the machine.
+**Consider what’s visible before granting access.** Screenshots and text from windows can become part of the context sent to the selected model. A host bridge can also carry them from the desktop to a separate PRE server.
 
 ### Requirements
 
@@ -286,7 +225,7 @@ Modifier combos: `cmd+c`, `cmd+v`, `cmd+a`, `cmd+z`, `ctrl+a`, `shift+tab`, `cmd
 - **Password managers** (1Password, Bitwarden, Keychain Access, KeePassXC, …) ask before every step.
 - **Stop** in the chat or in the Live View panel halts between steps.
 - **Corner failsafe.** Push the pointer into the top-left corner of the screen and desktop control stops until your next message.
-- **Unattended runs** (cron jobs, triggers, Telegram, background agents) have nobody to ask, so risky steps are refused there.
+- **Unattended work** can still take actions. Scheduled jobs, Telegram and background agents decline requests for confirmation. The [MCP agent route](#mcp-server) approves them automatically.
 - Coordinate clicks and raw key presses cannot be checked as reliably as named elements: PRE looks up what is under the pointer when it can, but a click on something the system cannot describe goes ahead.
 
 Change the rules in `~/.pre/computer.json`:
@@ -391,7 +330,7 @@ Exit codes: 0 fine, 1 not ready / not connected / failed, 2 bad arguments. The h
 - **A shared token.** Server and helper each prove they hold it (HMAC, both directions) before anything else is said, and every message from the helper is signed. The token is never sent, never a command-line argument, never printed. It lives in one file only its owner can read (`0600`).
 - **Loopback only by default.** The helper refuses plain `http` to anything but this computer; a server elsewhere needs `https`.
 - **Your computer's rules win.** `~/.pre/computer.json` on your computer (confirm mode, blocked apps, failsafe) and the `tools` list in `~/.pre/host-bridge.json` (which desktop tools the helper offers at all) apply on your side, where the container cannot change them. Example: `"tools": ["computer", "screenshot", "window_list", "display_info"]` keeps the clipboard and notifications out.
-- **Risky steps ask in the conversation**, as always. Where nobody can be asked (cron, triggers, background agents) they are refused.
+- **Approval** depends on how the task was started. See [confirmation behavior](../README.md#what-you-control) before allowing another process to run tools.
 - **Who can reach PRE can use your desktop.** PRE does not authenticate clients on its port. Keep a PRE with the bridge on `127.0.0.1` (the default); if you publish it to a network, everyone who can reach it can have the agent operate your computer and can approve its questions themselves.
 - Stopping: `pre-host-bridge --stop` (or `--uninstall`). The helper is asked to leave through its pid file; nothing is killed by process number.
 
@@ -682,7 +621,7 @@ PRE integrates with [Asana](https://asana.com) for task management, project trac
 
 ## Local RAG (Document Intelligence)
 
-PRE can index directories of files and search them semantically — ask questions in natural language and find relevant content even when the exact words don't match. All indexing and search runs locally using `nomic-embed-text` embeddings through Ollama.
+PRE can index directories and search by meaning using `nomic-embed-text` through Ollama. Documents are sent to the embedding service for indexing. Retrieved passages can also enter the conversation with your chosen model.
 
 ### How It Works
 
@@ -784,7 +723,7 @@ Click the **lightning icon** in the sidebar footer to open the Triggers manageme
 
 ## Voice Interface
 
-PRE supports speech-to-text and text-to-speech, all running locally. Transcribe audio with OpenAI Whisper, speak responses with macOS `say` or Windows SAPI.
+The local voice setup uses Whisper for transcription and macOS `say` or Windows SAPI for speech. The configured model receives the text you submit.
 
 ### Requirements
 
@@ -1112,16 +1051,16 @@ PRE can start long-running commands (builds, servers, log tails, watchers) in th
 
 ## Checkride
 
-How does the model you are running do on the work *you* do? A checkride replays moments from your own past sessions against it and rates it per kind of work. The full description, including what it does not measure, is in the [main README](../README.md#checkride).
+[Checkride](../README.md#how-checkride-works) compares a model’s proposed actions with examples from your history. It uses recorded tool results during replay.
 
 ### Using It
 
 - **The strip above the sidebar tiles** shows the rating (0 to 100) of the model in use and the number of open squawks; during a run it shows progress. Click it to open the panel.
-- **Quick check** replays 12 recent cases once each; **Full checkride** replays up to 60 cases twice each. **Stop** keeps what has finished. Nothing is run during a checkride: the results recorded at the time stand in for the tools.
+- **Quick check** replays 12 recent cases once each. **Full checkride** replays up to 60 cases twice each. **Stop** keeps completed results. Replay calls the selected model without executing the tools in the cases.
 - **Ratings by kind of work** — one row per kind (Shell, Code, Files, Web, Memory, Calendar, …). *Rated* means 70 or above on at least 3 cases. Select a row to see each case: what you asked, the step you accepted, and the step this model took.
 - **Squawks** — corrections you gave, kept as tests. PRE finds them in your sessions ("no, use fd, not find"); the flag next to the copy button on any reply logs one by hand. **Retest** replays only the squawks.
 - **Other models** — any model your model server already has loaded can fly the same cases and is compared on the cases both have taken. Checkride never loads a model.
-- **History it is tested on** — PRE sessions by default; Claude Code transcripts and Codex sessions when you turn them on. Everything is read and replayed on this machine.
+- **History sources** include PRE sessions by default. Claude Code and Codex histories are opt-in. Review the model destination and network settings before allowing a replay.
 - **What the ratings do** — nightly run, *ask first where not rated*, *hand off low-rated work* (needs the router's frontier tier), and whether a model that is not on this machine may be tested. All off by default.
 - **Logbook** — past runs. A run you have not seen yet is also shown as a card on the welcome screen.
 
@@ -1144,7 +1083,7 @@ How does the model you are running do on the work *you* do? A checkride replays 
 
 ## GUI Management Panels
 
-Every major PRE capability has a dedicated management panel accessible from the sidebar footer. No CLI needed — everything can be configured and monitored visually.
+The sidebar opens the most common management panels. Some features, including hooks and advanced provider settings, also have file or environment configuration.
 
 ### Sidebar Footer
 
@@ -1289,7 +1228,7 @@ Yes. PRE automatically refreshes the access token when it expires. You only need
 
 ## Image Generation
 
-PRE includes local image generation via ComfyUI + Stable Diffusion XL, running entirely on Apple Silicon GPU. No cloud APIs, no data leaves your machine.
+This optional setup uses a local ComfyUI server with Stable Diffusion XL on Apple Silicon. Check the destination of both the image server and the model that prepares the prompt.
 
 ### Setup
 
@@ -1324,7 +1263,7 @@ ComfyUI runs as a background process, started on-demand by either the CLI or web
 
 ## Auto-Start at Login
 
-PRE can optionally start the web GUI server automatically when you log in, so it's always available at `http://localhost:7749` without manually running anything.
+PRE can start the web server when you log in. Its default address is `http://127.0.0.1:7749`.
 
 ### How It Works
 
@@ -1372,29 +1311,9 @@ web/pre-server.sh --stop     # Stop the server (unloads LaunchAgent if active)
 
 ## Context Window Auto-Sizing
 
-The install script sizes the context window based on memory headroom: total RAM minus model weight size. On Windows and Linux, quantization is VRAM-aware (28+ GB VRAM → q8_0 at ~28 GB; smaller GPUs → q4_K_M at ~15 GB), so systems with smaller GPUs get more RAM headroom and proportionally larger context windows. Linux detects NVIDIA VRAM directly via `nvidia-smi`. The value is written to `~/.pre/context` and read at runtime by the CLI, web GUI, and launcher — no manual sync needed.
+PRE budgets against the selected provider. The local Ollama setup uses `~/.pre/context`, sized during installation. Other servers may report the context of the loaded model. A configured value, a remembered measurement or a fallback may be used when a probe fails.
 
-| Headroom (RAM − model) | Context Window | Tokens |
-|------------------------|---------------|--------|
-| 68GB+ | 128K | 131,072 |
-| 36–67GB | 64K | 65,536 |
-| 20–35GB | 32K | 32,768 |
-| 8–19GB | 16K | 16,384 |
-| 4–7GB | 8K | 8,192 |
-
-The context window can be overridden by editing `~/.pre/context` directly (any value from 2048 to 262144). Changes take effect the next time the CLI or web GUI starts.
-
-### Where It's Read
-
-| Component | How |
-|-----------|-----|
-| `web/src/constants.js` | `fs.readFileSync('~/.pre/context')` at require-time |
-| `engine/pre.m` | `NSString` file read in `main()` |
-| `engine/pre-launch` | Bash `read` for model warmup `num_ctx` |
-
-All three fall back to 131,072 if the file is missing or invalid.
-
----
+Check `model_ctx` and `model_ctx_source` in `GET /api/status` before changing a limit. For a server-reported value, adjust the model’s load settings on that server first. See [where the model runs](#where-the-model-runs) and the [context resolver](src/context-window.js).
 
 ## Memory System
 
@@ -1444,7 +1363,7 @@ Auto-extraction is **throttled to minimize GPU impact**:
 - Skipped if user messages are trivially short (<50 chars)
 - Skipped if an extraction is already running
 - Uses a small token budget (1024 max output)
-- Runs fully in the background — never blocks the response
+- Runs in the background after the turn
 
 On Apple Silicon M4 Max with Gemma 4 26B, a typical extraction takes 3-8 seconds and runs while the user is reading the response. If you send another message during extraction, your query takes priority — Ollama queues requests, and the next response won't be delayed.
 
@@ -1481,227 +1400,43 @@ The memory icon in the sidebar footer opens a right panel with:
 
 The web GUI reads and writes the same `~/.pre/memory/` directory as the CLI. Memories created in one are immediately available in the other. Both maintain the `MEMORY.md` index (and the legacy `index.md` for backwards compatibility).
 
-## MCP Server — Use PRE from Claude, Codex, Antigravity, or Any MCP Client
+## MCP server
 
-PRE doubles as an MCP (Model Context Protocol) server. This lets frontier models like Claude, GPT, or Gemini delegate execution-heavy tasks to PRE's local Gemma 4 agent instead of burning API tokens on tool loops. The local model handles the grunt work — file searches, multi-step tool chains, email lookups, data gathering — while the frontier model stays focused on complex reasoning and planning.
+PRE can provide tools to another program over the Model Context Protocol (MCP). To give PRE tools from other servers instead, use the [MCP client guide](../docs/REFERENCE.md#mcp-client).
 
-**Why this matters:** A single Claude conversation that searches files, reads 15 documents, calls 8 tools, and synthesizes results can consume 100K+ tokens at API pricing. Delegating the search/tool phase to PRE costs zero tokens — Gemma 4 runs locally on your Apple Silicon GPU.
+> **Trust the calling application before connecting.** The [agent route](src/routes/mcp-api.js) automatically approves tool confirmation requests. A client with access to it can act with PRE’s permissions. Memory and session searches can reveal private information. Limit the tools available to the client and review what it sends to its own model.
 
 ### Installation
 
-#### Claude Code (CLI / IDE extensions)
-
-Add PRE to your project-level `.mcp.json` or global settings:
+For a client that launches a local process, use an absolute path to [mcp-stdio.js](mcp-stdio.js). This example uses the `mcpServers` configuration format.
 
 ```json
 {
   "mcpServers": {
     "pre": {
       "command": "node",
-      "args": ["/path/to/pre/web/mcp-stdio.js"]
+      "args": ["/absolute/path/to/pre/web/mcp-stdio.js"]
     }
   }
 }
 ```
 
-Replace `/path/to/pre` with your actual PRE install path (e.g., `~/pre`).
-
-The stdio transport auto-starts Ollama and the PRE server if they're not already running — no need to launch PRE separately.
-
-#### Claude Desktop
-
-Edit `~/Library/Application Support/Claude/claude_desktop_config.json`:
-
-```json
-{
-  "mcpServers": {
-    "pre": {
-      "command": "node",
-      "args": ["/path/to/pre/web/mcp-stdio.js"]
-    }
-  }
-}
-```
-
-Restart Claude Desktop after saving. PRE will appear as an available tool.
-
-#### Other MCP Clients (HTTP transport)
-
-If the PRE server is already running, any MCP client that supports StreamableHTTP can connect directly:
-
-```
-POST http://localhost:7749/mcp
-```
-
-No additional setup needed — the HTTP transport is always available when the server is running.
+The stdio launcher can start the local server. For a running PRE instance, clients that support Streamable HTTP can use `http://127.0.0.1:7749/mcp`. Keep the service on loopback. Check that the client and transport support your authentication setup before connecting.
 
 ### Available MCP Tools
 
-| Tool | Description |
-|------|-------------|
-| `pre_agent` | Run a full agentic task through PRE's local model with 82 tools. Multi-turn tool loop, zero API cost. |
-| `pre_chat` | One-shot query to the local model. No tools, no agent loop — just fast, free LLM reasoning. |
-| `pre_memory_search` | Search PRE's persistent memory for context about the user, projects, and preferences. |
-| `pre_sessions` | List recent PRE sessions to understand what tasks have been worked on. |
+| Tool | Scope |
+| --- | --- |
+| `pre_chat` | One model request without tool execution |
+| `pre_memory_search` | Search the local memory store |
+| `pre_sessions` | List recent sessions |
+| `pre_agent` | Give PRE a task and let it use available tools. Confirmation requests are approved automatically. |
 
-### Teaching Claude When to Delegate
+### Measuring delegation
 
-The MCP tool descriptions tell Claude *what* PRE can do. To tell Claude *when* to prefer PRE over doing work itself, add delegation guidance to your `CLAUDE.md`:
+Start with a task you can score, such as finding which files in a sample repository mention a setting. Compare the result against the expected filenames, then compare elapsed time and token counts at **both** providers. Include retries and the context sent back to the calling model.
 
-```markdown
-## Local Agent Delegation (PRE)
-
-You have access to PRE, a local AI agent running Gemma 4 26B with 82 tools
-on Apple Silicon. PRE runs at zero token cost. Delegate to PRE (`pre_agent`)
-when the task is execution-heavy but not reasoning-heavy:
-
-**Delegate to PRE:**
-- File searches, code grep, reading many files to gather context
-- Sending emails, creating calendar events, posting to Slack
-- Multi-step tool chains (search Jira → cross-reference Confluence → summarize)
-- Data gathering and formatting that requires many tool calls
-- Running shell commands, system checks, process management
-- Searching PRE's memory for user context (`pre_memory_search`)
-
-**Keep for yourself (Claude):**
-- Complex reasoning, planning, and architecture decisions
-- Code generation requiring deep understanding of large codebases
-- Nuanced writing where tone and precision matter
-- Tasks requiring your full context window and conversation history
-- Anything the user is actively discussing with you interactively
-
-**Use `pre_chat` for:**
-- Quick questions you'd otherwise answer yourself but that burn tokens
-- Summarization of long text you've already gathered
-- Translation, reformatting, or analysis of data
-
-When delegating, be specific in the task description — PRE is an agent, not
-a search engine. "Search my email for messages from Jane about the Q3 budget
-and summarize what she said" will work. "Email stuff" will not.
-```
-
-This snippet goes in any `CLAUDE.md` file — project-level or global. Claude reads it at the start of every conversation and will proactively delegate appropriate tasks.
-
-#### Codex (OpenAI)
-
-Add PRE to your Codex config at `~/.codex/config.toml`:
-
-```toml
-[mcp_servers.pre]
-command = "node"
-args = ["/path/to/pre/web/mcp-stdio.js"]
-```
-
-Add delegation guidance to `~/.codex/instructions.md` (global) or `AGENTS.md` (project-level). Codex reads `AGENTS.md` files from the directory hierarchy, the same way Claude reads `CLAUDE.md`.
-
-#### Antigravity (Google)
-
-Add PRE to your Antigravity settings at `~/.gemini/settings.json`:
-
-```json
-{
-  "mcpServers": {
-    "pre": {
-      "command": "node",
-      "args": ["/path/to/pre/web/mcp-stdio.js"]
-    }
-  }
-}
-```
-
-Add delegation guidance to `~/.gemini/GEMINI.md` (global). Antigravity also reads `AGENTS.md` for cross-tool instructions.
-
-#### Automatic Setup
-
-The install script (`install.sh`) auto-detects Claude Desktop, Claude Code, Codex, and Antigravity. It offers to configure MCP and writes delegation instructions to the appropriate file for each tool:
-
-| Tool | MCP Config | Instructions File |
-|------|-----------|-------------------|
-| Claude Desktop | `claude_desktop_config.json` | `~/CLAUDE.md` |
-| Claude Code | `.mcp.json` (manual) | `~/CLAUDE.md` |
-| Codex | `~/.codex/config.toml` | `~/.codex/instructions.md` |
-| Antigravity | `~/.gemini/settings.json` | `~/.gemini/GEMINI.md` |
-
-### Architecture
-
-```
-Claude/GPT (frontier model)
-    │
-    ├─ Complex reasoning, planning, code generation
-    │
-    └─ pre_agent("search my email for the invoice")
-         │
-         PRE Server (localhost:7749)
-              │
-              └─ Gemma 4 26B + 82 tools
-                   ├─ apple_mail.search → 8 results
-                   ├─ apple_mail.read → full thread
-                   └─ Returns summary to Claude
-```
-
-The frontier model sees only the final result — not the intermediate tool calls, screenshots, or token overhead from the agent loop. This is where the cost savings compound: a 15-turn tool loop that would cost ~$2 in Claude API tokens runs for free on local hardware.
-
-### Cost Savings: PRE as a Token-Offloading Engine
-
-We benchmarked 20 tasks across PRE's MCP tools to measure quality and estimate real-world token savings. The results confirm that a significant share of typical AI workloads can be offloaded to local inference at zero marginal cost without sacrificing quality.
-
-#### Benchmark Results (20 tasks, Gemma 4 26B q8_0, M4 Max 128GB)
-
-| Task Type | Tasks | Passed | Avg Quality | Avg Time |
-|-----------|-------|--------|-------------|----------|
-| **Agent tasks** (tool loops) | 10 | 9/10 | 4.0/5 | 40s |
-| **Chat tasks** (delegatable) | 5 | 5/5 | 4.2/5 | 9s |
-| **Chat tasks** (frontier-grade) | 5 | 5/5 | 5.0/5 | 37s |
-
-Agent tasks included: system info gathering, file search, process listing, git log, file reading, directory listing, code grep, disk/network checks, memory search, and multi-step file analysis. All used real tools (bash, grep, read_file, system_info, etc.) and returned correct results.
-
-Chat tasks included: summarization, translation, code explanation, data formatting, factual Q&A, architecture design, security review, bug diagnosis, and code generation. Even the "frontier-grade" tasks scored 5/5 — but these were self-contained questions. Where Claude still wins is **in-context reasoning** across your full conversation history and active codebase.
-
-#### Per-Task Token Savings
-
-| Task Type | Tokens (input + output) | Claude Opus Cost | Claude Sonnet Cost | PRE Cost |
-|-----------|------------------------|------------------|-------------------|----------|
-| Agent task (tool loop) | ~25K + ~2K | $0.53 | $0.11 | **$0.00** |
-| Chat task (no tools) | ~2K + ~800 | $0.09 | $0.02 | **$0.00** |
-
-#### Monthly Projection: 10M Tokens/Month User
-
-A user consuming 10M tokens/month (roughly 80% input, 20% output) has a baseline monthly cost of **$270 (Opus)** or **$54 (Sonnet)**. Not all tokens are delegatable — complex reasoning, code generation in active codebases, and interactive debugging should stay with the frontier model. Based on our benchmark data, 20-40% of typical usage is offloadable.
-
-| Delegation Level | Tokens to PRE | Opus Savings | Sonnet Savings |
-|-----------------|---------------|--------------|----------------|
-| **Conservative (20%)** | 2M | $54/mo ($648/yr) | $11/mo ($130/yr) |
-| **Moderate (30%)** | 3M | $81/mo ($972/yr) | $16/mo ($194/yr) |
-| **Aggressive (40%)** | 4M | $108/mo ($1,296/yr) | $22/mo ($259/yr) |
-
-For a daily workflow of 5 agent delegations + 15 chat delegations (a moderate pattern), savings are **$3.97/day on Opus** or **$87/month** over 22 work days.
-
-#### What to Delegate vs. Keep
-
-Based on benchmark quality scores:
-
-**Safe to delegate (4-5/5 quality):**
-- System checks, disk/network info, process listing
-- File reading, searching, grepping across codebases
-- Git history, status checks
-- Email, calendar, contacts, reminders (native macOS tools)
-- Memory lookups and cross-session context
-- Summarization, translation, data formatting
-- Factual Q&A, code explanations
-- Multi-step tool chains (search Jira + read Confluence + summarize)
-
-**Keep for the frontier model:**
-- Code generation that touches the active codebase (needs full project context)
-- Architecture decisions informed by the conversation history
-- Interactive debugging where back-and-forth matters
-- Nuanced writing where tone and precision are critical
-- Security analysis of code you're actively editing
-
-**The cost compounds:** A 15-turn tool loop where Claude calls bash, reads 8 files, greps 3 directories, and summarizes — that's easily 50K+ tokens. Delegated to PRE, Claude sees only the final 500-token summary. The 50K tokens of tool-loop overhead simply never hit the API.
-
-#### Hardware Amortization
-
-PRE requires Apple Silicon with sufficient unified memory. At moderate delegation (30%, Opus pricing), the **$972/year savings** pays for itself against the incremental hardware cost. For teams of 3-5 engineers sharing a Mac Studio, the economics are even stronger — one machine serves multiple MCP clients simultaneously via Ollama's request queuing.
+The [original 20-task experiment](https://github.com/sunkencity999/pre/blob/6834200d45b85eb659e4ca38cdebe087f25e72c2/web/README.md#cost-savings-pre-as-a-token-offloading-engine) reported nine successful agent tasks out of ten on one Gemma setup. Treat those measurements and cost estimates as historical. Actual costs depend on the models, routing and services you use.
 
 ### Configuration
 
@@ -1714,22 +1449,7 @@ PRE requires Apple Silicon with sufficient unified memory. At moderate delegatio
 
 ## Tutorial — Getting the Most Out of PRE
 
-This tutorial walks you through every major feature of PRE using real example prompts. Each section builds on the last, but you can jump to any section that interests you. Copy any prompt below and paste it directly into PRE.
-
-```
-  ╔══════════════════════════════════════════════════════════════╗
-  ║                                                              ║
-  ║     ██████╗ ██████╗ ███████╗    ████████╗██╗   ██╗████████╗ ║
-  ║     ██╔══██╗██╔══██╗██╔════╝    ╚══██╔══╝██║   ██║╚══██╔══╝ ║
-  ║     ██████╔╝██████╔╝█████╗         ██║   ██║   ██║   ██║    ║
-  ║     ██╔═══╝ ██╔══██╗██╔══╝         ██║   ██║   ██║   ██║    ║
-  ║     ██║     ██║  ██║███████╗        ██║   ╚██████╔╝   ██║    ║
-  ║     ╚═╝     ╚═╝  ╚═╝╚══════╝        ╚═╝    ╚═════╝    ╚═╝    ║
-  ║                                                              ║
-  ║          Personal Reasoning Engine — Tutorial Guide          ║
-  ║                                                              ║
-  ╚══════════════════════════════════════════════════════════════╝
-```
+The examples below show possible conversations. Responses, tool access and interface details depend on your installation. Start with sample files and accounts you control.
 
 ### Table of Contents
 
@@ -1754,13 +1474,13 @@ This tutorial walks you through every major feature of PRE using real example pr
 
 ### 1. Your First Conversation
 
-PRE is a conversational AI that runs entirely on your Mac. Just type naturally.
+Ask what PRE can use in the current session. For a first file task, choose a folder containing sample files.
 
 ```
 ┌─────────────────────────────────────────────────────┐
 │  YOU:  What can you help me with?                   │
 │                                                     │
-│  PRE:  I have 82 tools at my disposal...           │
+│  PRE:  I can use the tools in this session.         │
 │        [lists capabilities]                         │
 │                                                     │
 │  YOU:  Summarize what's in my Downloads folder       │
@@ -1832,7 +1552,7 @@ PRE can read, write, search, and edit files across your entire system.
 
 ### 3. Your Mac, Your Way — Native App Control
 
-PRE controls Mail, Calendar, Contacts, Reminders, Notes, and Spotlight directly through macOS — no API keys, no OAuth, no setup. Whatever accounts you have configured on your Mac just work.
+On macOS, PRE can use Mail, Calendar, Contacts, Reminders, Notes and Spotlight with existing accounts. Grant the relevant permissions in macOS when prompted.
 
 ```
   ┌─────────┐   ┌──────────┐   ┌──────────┐   ┌───────────┐
@@ -2188,7 +1908,9 @@ PRE connects to 17 enterprise services. Configure them in **Settings** (gear ico
 
 ### 11. Artifacts — Interactive Documents
 
-PRE can create rich, interactive HTML documents — dashboards, visualizations, games, and reports — that open directly in your browser. For dashboards that need **live data**, see the next section on Live Dashboards.
+Ask for a sortable table with `data_view`. When it’s ready, a card appears in the conversation. Choose **Open** to filter rows or click a column heading to sort. Choose **Download** to keep the HTML file. Reopening the session brings the card back. The [field kit example](../README.md#one-task-three-ways-to-learn) shows what happens when you revise the table.
+
+Tables are snapshots. For an HTML report that refreshes its own data, see [Live Dashboards](#12-live-dashboards--real-time-artifacts).
 
 **Try these prompts:**
 
@@ -2365,7 +2087,7 @@ If Whisper is installed, PRE can listen to you speak and respond with voice. The
 
 > Speak my calendar events for today.
 
-**All audio is processed locally** — nothing leaves your machine. No cloud transcription services, no recordings sent anywhere.
+The local Whisper setup transcribes on the PRE server. The transcript can be sent to a remote model when you submit it.
 
 ---
 
@@ -2378,7 +2100,7 @@ For questions that need many sources, toggle **Deep Research** (the flask icon n
 3. **Write** — each section is drafted from its notes, checked against them and revised.
 4. **Assemble** — an HTML report (summary, key findings, contents, sections, numbered sources) and a PDF, saved as artifacts.
 
-Every number in the text links to a page that was actually read; the report ends with how it was made and what could not be read. If no source can be read at all, the run stops and says why instead of writing a report. **Stop** ends a run at any point.
+The report includes numbered citations and notes on gathering sources. Check important claims against the linked pages. A run with no readable sources stops before writing a report.**Stop** ends a run at any point.
 
 The work is sized to the model's context window: about 4 sections from 3 pages each at 8K, up to 8 sections from 5 pages each at 96K and above. It works with any model PRE is set to (Ollama, llama.cpp, LM Studio, an API endpoint). Expect 5 to 30 minutes depending on the model's speed.
 
@@ -2394,7 +2116,7 @@ If a frontier CLI (Claude Code, Codex, Gemini) is installed, a menu on the flask
 
 **Frontier AI delegation** (the dropdown next to the send button, shown only when a frontier CLI is installed):
 
-If you have Claude, Codex, or Gemini CLI installed, PRE can delegate complex reasoning tasks to frontier models while handling all local execution itself:
+When enabled, delegation sends the task and any supplied context to the selected CLI. Check which provider and account it uses before including private material.
 
 > [Delegate to Claude] Review this code architecture and suggest improvements for scalability.
 
@@ -2478,7 +2200,7 @@ src/
   inference-queue.js       2-slot inference queue (user priority + background agents/cron)
   sessions.js              JSONL read/write + project management
   tools.js                 Tool dispatcher + execution loop + calibration recording
-  tools-defs.js            82 tool definitions for Ollama
+  tools-defs.js            Built-in tool definitions and availability checks
   context.js               System prompt builder (stable prefix + dynamic suffix for KV cache)
   memory.js                Enhanced memory system (save, extract, age, context injection)
   mcp-server.js            MCP server definition (pre_agent, pre_chat, pre_memory_search, pre_sessions)
@@ -2622,8 +2344,4 @@ Switch between themes with the sun/moon button in the sidebar footer.
 
 ## Key Design Decisions
 
-1. **Context window must match across CLI and Web GUI** — both read `~/.pre/context` at startup so the `num_ctx` value stays in sync; a mismatch triggers a 300s+ Ollama model reload
-2. **Vanilla JS, no framework** — local tool, one user, loads instantly, no build step
-3. **Credentials stay server-side** — API keys never sent to the browser
-4. **Tool execution server-side** — security, CORS, file system access
-5. **Session format compatibility** — CLI and web can interleave on the same session files
+The browser uses plain JavaScript and connects to the server over WebSocket. Tool execution runs on the server or through a configured helper. The terminal client can use the same server and session store. See the [operator reference](../docs/REFERENCE.md) for the distinction between that client and the native macOS CLI.
