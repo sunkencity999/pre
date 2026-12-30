@@ -537,6 +537,48 @@ describe('runToolLoop — agentic integration', () => {
 
   // ── Abort signal ──
 
+  test('a correction interrupts a model round without stopping the parent or dispatching stale actions', async () => {
+    const sessionId = freshSessionId();
+    const parent = new AbortController();
+    const events = [];
+    const userMessage = 'Open a report';
+    sessions.appendMessage(sessionId, {role:'user', content:userMessage});
+    let child;
+    parent.signal.turnControl = { begin() { child = new AbortController(); return child.signal; } };
+    ollama.streamChat.mockImplementationOnce(async ({signal}) => {
+      expect(signal).toBe(child.signal);
+      require('../src/tools').addSteer(sessionId, 'Just explain it');
+      child.abort();
+      throw Error('interrupted');
+    });
+    mockTextResponse('Here is the explanation.');
+    await runToolLoop({ sessionId, cwd: process.cwd(), userMessage, signal: parent.signal,
+      send: e => events.push(e) });
+    expect(parent.signal.aborted).toBe(false);
+    expect(events.filter(e => e.type === 'steer_applied')).toHaveLength(1);
+    expect(events.some(e => e.type === 'tool_call')).toBe(false);
+    expect(ollama.streamChat.mock.calls[1][0].messages.some(m => m.content.includes('Just explain it'))).toBe(true);
+    expect(events.some(e => e.type === 'done')).toBe(true);
+  });
+
+  test('a correction after one tool skips the rest of the original batch', async () => {
+    const sessionId = freshSessionId(), userMessage = 'Inspect two items';
+    sessions.appendMessage(sessionId, { role: 'user', content: userMessage });
+    mockToolThenText([
+      {function: {name: 'bash', arguments: {command: 'echo one'}}},
+      {function: {name: 'bash', arguments: {command: 'echo two'}}},
+    ], 'Stopped after one.');
+    const actions = [];
+    await runToolLoop({sessionId, cwd: '/tmp', userMessage, send: e => {
+      if (e.type === 'tool_call') actions.push(e.args.command);
+      if (e.type === 'tool_result') require('../src/tools').addSteer(sessionId, 'Only the first');
+    }});
+    expect(actions).toEqual(['echo one']);
+    const messages = ollama.streamChat.mock.calls[1][0].messages;
+    expect(JSON.stringify(messages)).toContain('Skipped after a correction');
+    expect(JSON.stringify(messages)).toContain('Only the first');
+  });
+
   describe('abort signal', () => {
     test('aborted signal stops the loop before tool execution', async () => {
       const sessionId = freshSessionId();

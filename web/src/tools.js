@@ -31,12 +31,14 @@ const _sessionTiers = new Map();
 // running, queued per session and drained by the tool loop each turn. Pushed to
 // by the WS `steer` handler via addSteer(); consumed + echoed in runToolLoop.
 const pendingSteers = new Map();
+const liveInferences = new Map();
 function addSteer(sessionId, text) {
   const t = (text || '').trim();
   if (!sessionId || !t) return false;
   const arr = pendingSteers.get(sessionId) || [];
   arr.push(t);
   pendingSteers.set(sessionId, arr);
+  liveInferences.get(sessionId)?.abort();
   return true;
 }
 
@@ -1003,10 +1005,43 @@ async function runToolLoop({ sessionId, cwd, send, signal, onConfirmRequest, use
     const steers = pendingSteers.get(sessionId);
     if (steers && steers.length) {
       pendingSteers.delete(sessionId);
+      ratingsAllowed.clear();
       const joined = steers.join('\n');
       messages.push({ role: 'user', content: `[The user is steering you mid-task — adjust course now]\n${joined}` });
       appendMessage(sessionId, { role: 'user', content: joined });
       send({ type: 'steer_applied', content: joined });
+    }
+
+    // A correction invalidates the remaining plan, including any prior
+    // approvals. Only the parent signal ends the conversation.
+    const roundSignal = signal?.turnControl?.begin?.() || signal;
+    const superseded = () => !signal?.aborted && !!(signal?.turnControl?.pending?.() || pendingSteers.get(sessionId)?.length);
+    async function roundChat(request) {
+      if (superseded()) return null;
+      // Plain PRE also supports immediate correction, even without a host
+      // adapter. Remove the parent listener on every exit, including errors.
+      const local = signal?.turnControl ? null : new AbortController();
+      const current = local?.signal || roundSignal;
+      const stop = () => local.abort();
+      if (local) {
+        if (signal?.holon) current.holon = signal.holon;
+        liveInferences.set(sessionId, local);
+        if (signal?.aborted) stop();
+        else signal?.addEventListener('abort', stop, { once: true });
+      }
+      try {
+        const reply = await streamChat({ ...request, signal: current,
+          onToken: event => { if (!current?.aborted && !superseded()) send(event); } });
+        return superseded() ? null : reply;
+      } catch (err) {
+        if (superseded()) return null;
+        throw err;
+      } finally {
+        if (local) {
+          if (liveInferences.get(sessionId) === local) liveInferences.delete(sessionId);
+          signal?.removeEventListener('abort', stop);
+        }
+      }
     }
 
     // Task-state injection (opt-in via PRE_TASK_STATE). Re-surface the model's
@@ -1049,7 +1084,7 @@ async function runToolLoop({ sessionId, cwd, send, signal, onConfirmRequest, use
     if (room < 1) throw new Error('No room for a reply. Shorten the input or start a new conversation.');
     const maxTokens = Math.min(65536, room);
 
-    const result = await streamChat({
+    const result = await roundChat({
       messages,
       tools,
       maxTokens,
@@ -1066,6 +1101,7 @@ async function runToolLoop({ sessionId, cwd, send, signal, onConfirmRequest, use
       ...(isRemote || _escalate ? { think: false } : {}),
     });
 
+    if (!result) continue;
     // Update token counts
     tokensIn += result.stats.prompt_eval_count || 0;
     tokensOut += result.stats.eval_count || 0;
@@ -1143,7 +1179,7 @@ async function runToolLoop({ sessionId, cwd, send, signal, onConfirmRequest, use
         emptyAnswerRetried = true;
         console.log('[tool-loop] Empty response with nothing shown yet — inline retry for a plain-text answer');
         const retryMessages = [...messages, { role: 'user', content: 'You returned an empty reply. Answer me now in plain text based on the information and any tool results above. If nothing relevant was found, say so briefly and suggest a next step.' }];
-        const retry = await streamChat({
+        const retry = await roundChat({
           messages: retryMessages,
           maxTokens: Math.min(8192, maxTokens),
           signal,
@@ -1153,6 +1189,7 @@ async function runToolLoop({ sessionId, cwd, send, signal, onConfirmRequest, use
           extraOptions: { temperature: 0.4 },
           ...(isRemote || _escalate ? { think: false } : {}),
         });
+        if (!retry) continue;
         tokensIn += retry.stats?.prompt_eval_count || 0;
         tokensOut += retry.stats?.eval_count || 0;
         if (retry.stats?.prompt_eval_count) windowUsed = retry.stats.prompt_eval_count + (retry.stats.eval_count || 0);
@@ -1165,6 +1202,7 @@ async function runToolLoop({ sessionId, cwd, send, signal, onConfirmRequest, use
       // A local server may have loaded the model during this run: ask again so
       // the figure shown is the window it was loaded with.
       await contextWindow.refresh({ timeoutMs: 800 }).catch(() => {});
+      if (superseded()) continue;
       send({
         type: 'done',
         stats: {
@@ -1304,14 +1342,15 @@ async function runToolLoop({ sessionId, cwd, send, signal, onConfirmRequest, use
       return true;
     });
 
-    // Tools that must run sequentially (confirmation, vision loop, state mutation)
-    const SEQUENTIAL_TOOLS = new Set([
-      'request_tools', 'computer', 'browser', 'screenshot',
-      'process_kill', 'memory_delete',
+    // A correction can stop a pending action, but cannot retract a batch
+    // already sent. Only dispatch independent reads concurrently. Unknown
+    // connectors, scripts, file changes and UI actions stay sequential.
+    const PARALLEL_READS = new Set([
+      'read_file', 'list_dir', 'glob', 'grep', 'web_search',
+      'memory_search', 'memory_list', 'system_info', 'hardware_info',
+      'process_list', 'disk_usage', 'net_info', 'net_connections',
+      'service_status', 'display_info', 'window_list',
     ]);
-
-    // Determine if all tools in this batch can run in parallel.
-    // Parallel requires: 2+ tools, none sequential, none needing confirmation.
     const resolvedCalls = dedupedCalls.map(tc => ({
       tc,
       name: ALIASES[tc.function?.name] || tc.function?.name || 'unknown',
@@ -1330,7 +1369,7 @@ async function runToolLoop({ sessionId, cwd, send, signal, onConfirmRequest, use
     };
 
     const canParallelize = resolvedCalls.length >= 2 && resolvedCalls.every(({ name, args }) =>
-      !SEQUENTIAL_TOOLS.has(name)
+      PARALLEL_READS.has(name)
       && !CONFIRM_TOOLS.has(name)
       && !(CONFIRM_ACTIONS[name] && CONFIRM_ACTIONS[name].has(args.action))
       && !ratedAsk(name, args)
@@ -1339,6 +1378,11 @@ async function runToolLoop({ sessionId, cwd, send, signal, onConfirmRequest, use
     // Execute a single tool call and return its result object.
     // Shared between parallel and sequential paths.
     async function executeOne({ name: toolName, args: toolArgs }, toolId) {
+      if (superseded()) {
+        const output = 'Skipped after a correction. Check the current state before continuing.';
+        send({ type: 'tool_result', id: toolId, name: toolName, output, status: 'skipped' });
+        return { name: toolName, output };
+      }
       // Run pre_tool hooks (can block)
       const preHook = hooks.runHooks('pre_tool', { tool: toolName, args: toolArgs, sessionId, cwd });
       if (preHook.blocked) {
@@ -1357,10 +1401,11 @@ async function runToolLoop({ sessionId, cwd, send, signal, onConfirmRequest, use
         const toolPromise = executeTool(toolName, toolArgs, cwd, {
           onStatus: (event) => send({ type: 'agent_status', ...event }),
           sessionId,
-          signal,
+          signal: roundSignal,
           // Mid-tool confirmation: a tool can ask before one risky step
           // (desktop control does, for delete/send/pay and password fields).
           confirm: async (detail) => {
+            if (superseded() || roundSignal?.aborted) return false;
             if (!onConfirmRequest) return true;
             return onConfirmRequest(`${toolId}_c${++confirmSeq}`, toolName, { ...toolArgs, _confirm: detail });
           },
@@ -1520,6 +1565,10 @@ async function runToolLoop({ sessionId, cwd, send, signal, onConfirmRequest, use
         if (signal?.aborted) break;
 
         const { name: toolName, args: toolArgs } = rc;
+        if (superseded()) {
+          toolResults.push({ name: toolName, output: 'Skipped after a correction.' });
+          continue;
+        }
         const toolId = `tc_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`;
 
         send({ type: 'tool_call', name: toolName, args: toolArgs, id: toolId, status: 'running' });
@@ -1857,14 +1906,17 @@ async function routeAndRespond({ sessionId, cwd, send, signal, onConfirmRequest,
       // when another provider is wired, the fast model is dispatched to it —
       // and an engine that doesn't serve it fails here into the standard-tier
       // fallback below, rather than 404-ing at a hardcoded Ollama.
+      const fastSignal = signal?.turnControl?.begin?.() || signal;
+      if (signal?.turnControl?.pending?.()) throw Error('Request revised');
       const result = await streamChat({
         messages,
         maxTokens: 2048,
         think: false,
         model: fastModel,
-        signal,
-        onToken: (event) => send(event),
+        signal: fastSignal,
+        onToken: (event) => { if (!fastSignal?.aborted) send(event); },
       });
+      if (signal?.turnControl?.pending?.()) throw Error('Request revised');
 
       // A turn that ends without a word is a failure, not an answer: some
       // engines reply 200 with nothing for a model they don't serve. Hand the
