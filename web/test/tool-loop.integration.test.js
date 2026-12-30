@@ -300,6 +300,42 @@ describe('runToolLoop — agentic integration', () => {
   // ── Single tool call ──
 
   describe('single tool call', () => {
+    test('data_view sends a live HTML card and saves it separately from model history', async () => {
+      const sessionId = freshSessionId();
+      const userMessage = 'Make a field kit checklist';
+      sessions.appendMessage(sessionId, { role: 'user', content: userMessage });
+      const args = { title: "Today's field kit", data: [{ Device: 'Lamp', Battery: '24%' }] };
+      mockToolThenText([{ function: { name: 'data_view', arguments: args } }], 'Charge the lamp.');
+
+      const events = [];
+      await runToolLoop({ sessionId, cwd: mockTestDir, userMessage, send: e => events.push(e) });
+
+      const cards = events.filter(e => e.type === 'artifact');
+      expect(cards).toHaveLength(1);
+      const [card] = cards;
+      expect(card).toMatchObject({ title: args.title, artifactType: 'html', path: expect.stringMatching(/^\/artifacts\/[^/]+\.html$/) });
+      expect(events.indexOf(card)).toBeLessThan(events.findIndex(e => e.type === 'done'));
+      expect(fs.readFileSync(path.join(mockTestDir, card.path), 'utf8')).toContain('Lamp');
+      expect(sessions.getSession(sessionId).filter(m => m.role === 'display')).toEqual([
+        expect.objectContaining({ display: 'artifact', title: args.title, path: card.path, artifactType: 'html' }),
+      ]);
+      const history = sessions.getSessionMessages(sessionId);
+      expect(history.some(m => m.role === 'display')).toBe(false);
+      expect(history.find(m => m.role === 'tool').content).toContain(card.path);
+    });
+
+    test('a failed data_view leaves no live or saved card', async () => {
+      const sessionId = freshSessionId();
+      const userMessage = 'Show an empty table';
+      sessions.appendMessage(sessionId, { role: 'user', content: userMessage });
+      mockToolThenText([{ function: { name: 'data_view', arguments: { data: [] } } }], 'No data.');
+      const events = [];
+      await runToolLoop({ sessionId, cwd: mockTestDir, userMessage, send: e => events.push(e) });
+      expect(events).toContainEqual(expect.objectContaining({ type: 'tool_result', name: 'data_view', failed: true }));
+      expect(events.some(e => e.type === 'artifact')).toBe(false);
+      expect(sessions.getSession(sessionId).some(m => m.role === 'display')).toBe(false);
+    });
+
     test('executes bash tool and feeds result back to model', async () => {
       const sessionId = freshSessionId();
       sessions.appendMessage(sessionId, { role: 'user', content: 'list files in /tmp' });

@@ -1451,18 +1451,22 @@ async function runToolLoop({ sessionId, cwd, send, signal, onConfirmRequest, use
         }
       }
 
-      if ((toolName === 'artifact' || toolName === 'document') && output && output.includes('/artifacts/')) {
+      const isTable = toolName === 'data_view';
+      const isDoc = toolName === 'document';
+      if (outcome === 'ok' && (isTable || isDoc || toolName === 'artifact') && output) {
         const urlMatch = output.match(/\/artifacts\/[^\s]+/);
         if (urlMatch) {
-          const isDoc = toolName === 'document';
-          const event = {
-            type: isDoc ? 'document' : 'artifact',
-            title: toolArgs.title || (isDoc ? 'Document' : 'Artifact'),
+          // data_view always writes HTML, even if the model supplied another type.
+          const display = isDoc ? 'document' : 'artifact';
+          const fallbackTitle = isTable ? 'Data' : 'Artifact';
+          const artifactType = isTable ? 'html' : (toolArgs.type || 'html');
+          const card = {
+            title: toolArgs.title || (isDoc ? 'Document' : fallbackTitle),
             path: urlMatch[0],
-            artifactType: isDoc ? (toolArgs.format || 'txt') : (toolArgs.type || 'html'),
+            artifactType: isDoc ? (toolArgs.format || 'txt') : artifactType,
           };
-          send(event);
-          appendMessage(sessionId, { role: 'display', display: isDoc ? 'document' : 'artifact', title: event.title, path: event.path, artifactType: event.artifactType });
+          send({ type: display, ...card });
+          appendMessage(sessionId, { role: 'display', display, ...card });
         }
       }
 
