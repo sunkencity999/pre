@@ -81,6 +81,17 @@ describe('LM Studio', () => {
     routes['/props'] = { error: 'Unexpected endpoint or method. (GET /props)' }; // LM Studio answers 200 to anything
   });
 
+  test('v1 matches the loaded instance and remembers it only for this model', async () => {
+    routes['/api/v1/models'] = {models:[{key:'qwen-big',max_context_length:1048576,
+      loaded_instances:[{id:'other',config:{context_length:4096}},{id:'qwen-big',config:{context_length:301251}}]}]};
+    expect(await cw.refresh()).toBe(301251);
+    routes={};
+    expect(await cw.refresh({force:true})).toBe(301251);
+    expect(cw.info().source).toBe('remembered');
+    provider={...provider,model:'different'};
+    expect(cw.info().tokens).toBe(MODEL_CTX);
+  });
+
   test('reports the size the model is loaded with, not the size it could have', async () => {
     routes['/api/v0/models'] = lm('loaded', 166000);
     expect(await cw.refresh()).toBe(166000);

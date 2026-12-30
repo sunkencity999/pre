@@ -25,7 +25,7 @@ if [ -f "$CTX_FILE" ]; then
     # "|| true": a file without a final newline makes read report failure
     read -r _ctx < "$CTX_FILE" 2>/dev/null || true
     _ctx="${_ctx//[!0-9]/}"
-    if [ -n "$_ctx" ] && [ "$_ctx" -ge 2048 ] 2>/dev/null && [ "$_ctx" -le 262144 ] 2>/dev/null; then
+    if [ -n "$_ctx" ] && [ "$_ctx" -ge 2048 ] 2>/dev/null && [ "$_ctx" -le 16777216 ] 2>/dev/null; then
         MODEL_CTX="$_ctx"
     fi
 fi

@@ -12,7 +12,7 @@ const MODEL = 'pre-gemma4';
 const MODEL_CTX = (() => {
   try {
     const v = parseInt(require('fs').readFileSync(path.join(os.homedir(), '.pre', 'context'), 'utf-8').trim(), 10);
-    return v >= 2048 && v <= 262144 ? v : 131072;
+    return v >= 2048 && v <= 16 * 1024 * 1024 ? v : 131072;
   } catch { return 131072; }
 })();
 const OLLAMA_PORT = parseInt(process.env.PRE_PORT || '11434', 10);

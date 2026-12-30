@@ -89,8 +89,9 @@ function isLocalHost(hostname) {
   const h = String(hostname || '').replace(/^\[|\]$/g, '').replace(/\.$/, '').toLowerCase();
   return h === 'localhost' || h === '::1' || h.endsWith('.local') || h.endsWith('.lan')
     || h.endsWith('.internal') || h.endsWith('.localhost') || h.endsWith('.home.arpa')
-    || /^127\./.test(h) || /^10\./.test(h) || /^192\.168\./.test(h) || /^172\.(1[6-9]|2\d|3[01])\./.test(h)
-    || /^(fc|fd)[0-9a-f]{2}:/.test(h) || !h.includes('.');
+    || h.endsWith('.ts.net')
+    || (/^\d{1,3}(\.\d{1,3}){3}$/.test(h) && /^(127|10|192\.168|172\.(1[6-9]|2\d|3[01])|100\.(6[4-9]|[7-9]\d|1[01]\d|12[0-7]))\./.test(h))
+    || /^(fc|fd)[0-9a-f]{2}:/.test(h) || (!!h && !h.includes('.') && !h.includes(':'));
 }
 
 function isLocal(p) {
@@ -233,7 +234,14 @@ async function probeLlamaCpp(origin) {
 async function probeLmStudio(origin, model) {
   const listed = await getJson(`${origin}/api/v0/models`);
   const entry = findModel(listed && listed.data, model);
-  if (!entry) return { tokens: 0, max: 0 };
+  if (!entry) {
+    const v1 = await getJson(origin + '/api/v1/models');
+    const rows = Array.isArray(v1?.models) ? v1.models : [];
+    const row = rows.find(m => m?.key === model || (Array.isArray(m?.loaded_instances) && m.loaded_instances.some(i => i?.id === model)));
+    const instances = Array.isArray(row?.loaded_instances) ? row.loaded_instances : [];
+    const loaded = instances.find(i => i?.id === model) || (instances.length === 1 && instances[0]);
+    return { tokens: valid(loaded?.config?.context_length), max: valid(row?.max_context_length) };
+  }
   const loaded = entry.state === 'loaded' ? valid(entry.loaded_context_length) : 0;
   return { tokens: loaded, max: valid(entry.max_context_length) };
 }
@@ -314,12 +322,12 @@ async function probe(p) {
 function estimate(p, _key, cap = 0) {
   const configured = valid(p.context_window);
   const fit = (tokens, source) => ({ tokens: cap ? Math.min(tokens, cap) : tokens, source });
-  if (configured) return fit(configured, 'settings');
+  const seen = remembered(modelKey(p));
+  if (configured) return seen && seen < configured ? fit(seen, 'remembered') : fit(configured, 'settings');
   if (p.type === 'llamacpp' || p.type === 'tinygrad') {
     const size = valid(p.context_size);
     if (size) return fit(size, 'settings');
   }
-  const seen = remembered(modelKey(p));
   if (seen) return fit(seen, 'remembered');
   const known = knownModel(p.model);
   if (known) return fit(known, 'known-model');
@@ -431,7 +439,7 @@ function onChange(fn) {
 module.exports = {
   current, refresh, info, describe, onChange,
   // for tests and the installer helper
-  contextOf, knownModel, estimate, probe, isLocalHost,
+  contextOf, knownModel, estimate, probe, isLocalHost, getJson,
   _setProvider(fn) { _providerSource = fn; },
   _setRememberFile(fn) { _rememberFile = fn; },
   _reset() {

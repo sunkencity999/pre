@@ -992,7 +992,8 @@ function getProvider() {
     base_url: baseUrl,
     api_key: p.api_key || '',
     model,
-    max_tokens: parseInt(p.max_tokens, 10) || 4096,
+    ...(parseInt(p.max_tokens, 10) > 0 ? { max_tokens: parseInt(p.max_tokens, 10) } : {}),
+    ...(typeof p.metered === 'boolean' ? { metered: p.metered } : {}),
   };
   // Optional: the model's context window in tokens, for services that cannot be
   // asked (see context-window.js). When the server does report one, this is a ceiling.
@@ -1082,6 +1083,9 @@ function setProvider(config) {
   const baseUrl = config.base_url.replace(/\/+$/, '');
   // context_window is not in the settings form: keep a saved one for as long as
   // it still describes the same endpoint and model.
+  const sameModel = prev.base_url === baseUrl && (prev.model || '') === (config.model || '');
+  const limit = parseInt(config.max_tokens === undefined && sameModel ? prev.max_tokens : config.max_tokens, 10);
+  const metered = config.metered === undefined && sameModel ? prev.metered : config.metered;
   let contextWindow = parseInt(config.context_window, 10);
   if (!(contextWindow >= 1024)) {
     const sameTarget = prev.base_url === baseUrl && (prev.model || '') === (config.model || '');
@@ -1092,7 +1096,8 @@ function setProvider(config) {
     base_url: baseUrl,
     api_key: config.api_key || '',
     model: config.model || '',
-    max_tokens: parseInt(config.max_tokens, 10) || 4096,
+    ...(limit > 0 ? { max_tokens: limit } : type === 'openai' ? {} : { max_tokens: 4096 }),
+    ...(typeof metered === 'boolean' ? { metered } : {}),
     ...(type === 'azure' ? { api_version: config.api_version || '2024-10-21' } : {}),
     ...(type === 'anthropic' ? { api_version: config.api_version || '2023-06-01' } : {}),
     ...(contextWindow >= 1024 ? { context_window: contextWindow } : {}),

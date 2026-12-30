@@ -158,21 +158,21 @@ describe('OpenAI streaming support', () => {
     test('caps to provider max_tokens when lower', () => {
       const provider = { type: 'openai', max_tokens: 2048 };
       const requested = 32768;
-      const effective = Math.min(requested, provider.max_tokens || 4096);
+      const effective = require('../src/inference').outputLimit(provider, requested);
       expect(effective).toBe(2048);
     });
 
     test('uses default 4096 when provider max_tokens not set', () => {
       const provider = { type: 'openai' };
       const requested = 32768;
-      const effective = Math.min(requested, provider.max_tokens || 4096);
+      const effective = require('../src/inference').outputLimit(provider, requested);
       expect(effective).toBe(4096);
     });
 
     test('uses requested when lower than cap', () => {
       const provider = { type: 'openai', max_tokens: 16384 };
       const requested = 8192;
-      const effective = Math.min(requested, provider.max_tokens || 4096);
+      const effective = require('../src/inference').outputLimit(provider, requested);
       expect(effective).toBe(8192);
     });
   });

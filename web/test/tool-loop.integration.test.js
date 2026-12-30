@@ -300,6 +300,42 @@ describe('runToolLoop — agentic integration', () => {
   // ── Single tool call ──
 
   describe('single tool call', () => {
+    test('data_view sends a live HTML card and saves it separately from model history', async () => {
+      const sessionId = freshSessionId();
+      const userMessage = 'Make a field kit checklist';
+      sessions.appendMessage(sessionId, { role: 'user', content: userMessage });
+      const args = { title: "Today's field kit", data: [{ Device: 'Lamp', Battery: '24%' }] };
+      mockToolThenText([{ function: { name: 'data_view', arguments: args } }], 'Charge the lamp.');
+
+      const events = [];
+      await runToolLoop({ sessionId, cwd: mockTestDir, userMessage, send: e => events.push(e) });
+
+      const cards = events.filter(e => e.type === 'artifact');
+      expect(cards).toHaveLength(1);
+      const [card] = cards;
+      expect(card).toMatchObject({ title: args.title, artifactType: 'html', path: expect.stringMatching(/^\/artifacts\/[^/]+\.html$/) });
+      expect(events.indexOf(card)).toBeLessThan(events.findIndex(e => e.type === 'done'));
+      expect(fs.readFileSync(path.join(mockTestDir, card.path), 'utf8')).toContain('Lamp');
+      expect(sessions.getSession(sessionId).filter(m => m.role === 'display')).toEqual([
+        expect.objectContaining({ display: 'artifact', title: args.title, path: card.path, artifactType: 'html' }),
+      ]);
+      const history = sessions.getSessionMessages(sessionId);
+      expect(history.some(m => m.role === 'display')).toBe(false);
+      expect(history.find(m => m.role === 'tool').content).toContain(card.path);
+    });
+
+    test('a failed data_view leaves no live or saved card', async () => {
+      const sessionId = freshSessionId();
+      const userMessage = 'Show an empty table';
+      sessions.appendMessage(sessionId, { role: 'user', content: userMessage });
+      mockToolThenText([{ function: { name: 'data_view', arguments: { data: [] } } }], 'No data.');
+      const events = [];
+      await runToolLoop({ sessionId, cwd: mockTestDir, userMessage, send: e => events.push(e) });
+      expect(events).toContainEqual(expect.objectContaining({ type: 'tool_result', name: 'data_view', failed: true }));
+      expect(events.some(e => e.type === 'artifact')).toBe(false);
+      expect(sessions.getSession(sessionId).some(m => m.role === 'display')).toBe(false);
+    });
+
     test('executes bash tool and feeds result back to model', async () => {
       const sessionId = freshSessionId();
       sessions.appendMessage(sessionId, { role: 'user', content: 'list files in /tmp' });
@@ -536,6 +572,48 @@ describe('runToolLoop — agentic integration', () => {
   });
 
   // ── Abort signal ──
+
+  test('a correction interrupts a model round without stopping the parent or dispatching stale actions', async () => {
+    const sessionId = freshSessionId();
+    const parent = new AbortController();
+    const events = [];
+    const userMessage = 'Open a report';
+    sessions.appendMessage(sessionId, {role:'user', content:userMessage});
+    let child;
+    parent.signal.turnControl = { begin() { child = new AbortController(); return child.signal; } };
+    ollama.streamChat.mockImplementationOnce(async ({signal}) => {
+      expect(signal).toBe(child.signal);
+      require('../src/tools').addSteer(sessionId, 'Just explain it');
+      child.abort();
+      throw Error('interrupted');
+    });
+    mockTextResponse('Here is the explanation.');
+    await runToolLoop({ sessionId, cwd: process.cwd(), userMessage, signal: parent.signal,
+      send: e => events.push(e) });
+    expect(parent.signal.aborted).toBe(false);
+    expect(events.filter(e => e.type === 'steer_applied')).toHaveLength(1);
+    expect(events.some(e => e.type === 'tool_call')).toBe(false);
+    expect(ollama.streamChat.mock.calls[1][0].messages.some(m => m.content.includes('Just explain it'))).toBe(true);
+    expect(events.some(e => e.type === 'done')).toBe(true);
+  });
+
+  test('a correction after one tool skips the rest of the original batch', async () => {
+    const sessionId = freshSessionId(), userMessage = 'Inspect two items';
+    sessions.appendMessage(sessionId, { role: 'user', content: userMessage });
+    mockToolThenText([
+      {function: {name: 'bash', arguments: {command: 'echo one'}}},
+      {function: {name: 'bash', arguments: {command: 'echo two'}}},
+    ], 'Stopped after one.');
+    const actions = [];
+    await runToolLoop({sessionId, cwd: '/tmp', userMessage, send: e => {
+      if (e.type === 'tool_call') actions.push(e.args.command);
+      if (e.type === 'tool_result') require('../src/tools').addSteer(sessionId, 'Only the first');
+    }});
+    expect(actions).toEqual(['echo one']);
+    const messages = ollama.streamChat.mock.calls[1][0].messages;
+    expect(JSON.stringify(messages)).toContain('Skipped after a correction');
+    expect(JSON.stringify(messages)).toContain('Only the first');
+  });
 
   describe('abort signal', () => {
     test('aborted signal stops the loop before tool execution', async () => {

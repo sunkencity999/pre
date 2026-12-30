@@ -119,7 +119,7 @@ const Chat = (() => {
     // Tool calls
     if (extra.toolCalls) {
       for (const tc of extra.toolCalls) {
-        msgEl.appendChild(createToolCard(tc));
+        msgEl.appendChild(createToolCard(tc, { history: true }));
       }
     }
 
@@ -608,7 +608,7 @@ const Chat = (() => {
     if (header && header.parentElement) header.parentElement.classList.toggle('open');
   });
 
-  function createToolCard(tc) {
+  function createToolCard(tc, { history = false } = {}) {
     const card = document.createElement('div');
     card.className = 'tool-card';
     if (tc.id) card.setAttribute('data-tool-id', tc.id);
@@ -624,10 +624,13 @@ const Chat = (() => {
     header.innerHTML = `<span>Tool</span> <span class="tool-card-name">${Markdown.escapeHtml(toolName)}</span>`
       + (summary ? `<span class="tool-card-summary">${Markdown.escapeHtml(summary)}</span>` : '');
 
-    const status = document.createElement('span');
-    status.className = 'tool-card-status';
-    status.textContent = tc.status || 'pending';
-    header.appendChild(status);
+    // Saved model calls often have no status, even when their result is on file.
+    if (!history || tc.status) {
+      const status = document.createElement('span');
+      status.className = 'tool-card-status';
+      status.textContent = tc.status || 'pending';
+      header.appendChild(status);
+    }
 
     card.appendChild(header);
 
@@ -695,15 +698,22 @@ const Chat = (() => {
       <div class="artifact-card-actions">
         <a href="${safePath}" target="_blank" class="btn btn-primary btn-sm">Open</a>
         <a href="${safePath}" download class="btn btn-ghost btn-sm">Download</a>
-        <button class="btn btn-ghost btn-sm" onclick="window._revealInFinder('${safePath}')">Show in Finder</button>
+        <button class="btn btn-ghost btn-sm" data-reveal>Show in Finder</button>
       </div>
       ${isHtml ? `<div class="artifact-card-share">
         <span class="artifact-share-label">Share as</span>
-        <button class="btn btn-share btn-sm" onclick="window._exportArtifact(this, '${safePath}', 'pdf', '${safeTitle}')">PDF</button>
-        <button class="btn btn-share btn-sm" onclick="window._exportArtifact(this, '${safePath}', 'png', '${safeTitle}')">PNG</button>
-        <button class="btn btn-share btn-sm" onclick="window._exportArtifact(this, '${safePath}', 'html', '${safeTitle}')">Standalone HTML</button>
+        <button class="btn btn-share btn-sm" data-export="pdf">PDF</button>
+        <button class="btn btn-share btn-sm" data-export="png">PNG</button>
+        <button class="btn btn-share btn-sm" data-export="html">Standalone HTML</button>
       </div>` : ''}
     `;
+    // Keep titles such as "Today's field kit" out of inline JavaScript.
+    card.addEventListener('click', event => {
+      const button = event.target.closest('button');
+      if (!button) return;
+      if (button.hasAttribute('data-reveal')) window._revealInFinder(artPath);
+      if (button.dataset.export) window._exportArtifact(button, artPath, button.dataset.export, title);
+    });
     container.appendChild(card);
     scrollToBottom();
   }
@@ -788,6 +798,12 @@ const Chat = (() => {
       return;
     }
 
+    // A tool result and a display record can point to the same artifact.
+    // Prefer the saved title and type, retaining the fallback for older sessions.
+    const savedArtifacts = new Set(messages
+      .filter(m => m.role === 'display' && m.display === 'artifact')
+      .map(m => m.path));
+
     for (const msg of messages) {
       if (msg.role === 'system') continue;
 
@@ -825,13 +841,15 @@ const Chat = (() => {
             }
           }
 
-          // Artifact → artifact card
-          if (toolName === 'artifact') {
+          // Artifact or interactive data table → artifact card
+          if (toolName === 'artifact' || toolName === 'data_view') {
             const pathMatch = body.match(/View at: (\/artifacts\/[^\s]+)/);
             if (pathMatch) {
-              const titleMatch = body.match(/Artifact saved: .+\/([^\/]+)\.\w+/);
-              addArtifactCard(titleMatch ? decodeURIComponent(titleMatch[1]).replace(/_/g, ' ') : 'Artifact', pathMatch[1], 'html');
               renderedRich = true;
+              if (savedArtifacts.has(pathMatch[1])) continue;
+              const titleMatch = body.match(/Artifact saved: .+\/([^\/]+)\.\w+/) || body.match(/^(?:Interactive table created|Artifact):\s*(.+)/);
+              const cardTitle = titleMatch ? titleMatch[1].trim().replace(/\s*\(\d+.*$/, '').replace(/_/g, ' ') : 'Artifact';
+              addArtifactCard(cardTitle, pathMatch[1], 'html');
               continue;
             }
           }

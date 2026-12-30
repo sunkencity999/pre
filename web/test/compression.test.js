@@ -154,3 +154,232 @@ describe('compression — compressIfNeeded', () => {
     }
   });
 });
+
+describe('compression — compaction that keeps what it read', () => {
+  const fs = require('fs');
+  const compression = require('../src/compression');
+  const { streamChat } = require('../src/ollama');
+
+  // 100 alternating messages, each with a marker no other message has.
+  const talk = (n = 100, size = 5000) => Array.from({ length: n }, (_, i) => ({
+    role: i % 2 === 0 ? 'user' : 'assistant',
+    content: `MARK-${i}- ${'A'.repeat(size)}`,
+  }));
+  // Rounds of: a request, a tool call, a large tool result.
+  const toolWork = (rounds = 30, size = 20000) => {
+    const out = [];
+    for (let i = 0; i < rounds; i++) {
+      out.push({ role: 'user', content: `request ${i}` });
+      out.push({ role: 'assistant', content: '', tool_calls: [{ id: `c${i}`, function: { name: 'read_file', arguments: { path: `/f${i}` } } }] });
+      out.push({
+        role: 'tool',
+        content: `<tool_response name="read_file">\nRESULT-${i}- ${'B'.repeat(size)}</tool_response>`,
+        _tool_results: [{ name: 'read_file', output: `RESULT-${i}- ${'B'.repeat(size)}`, tool_call_id: `c${i}` }],
+      });
+    }
+    return out;
+  };
+  const prompts = () => streamChat.mock.calls.map(c => c[0].messages[1].content).join('\n');
+
+  beforeEach(() => {
+    streamChat.mockClear();
+    streamChat.mockResolvedValue({ response: 'Compressed summary of conversation.' });
+    delete process.env.PRE_COMPACT_THRESHOLD;
+    delete process.env.PRE_COMPACT_KEEP_TOKENS;
+    delete process.env.PRE_COMPACT_TRIM;
+  });
+
+  test('the summarizer is shown every old message, not the first few', async () => {
+    const messages = talk();
+    const result = await compression.compressIfNeeded('all-read', messages, 0);
+    const kept = result.length - 1;
+    const old = messages.length - kept;
+    expect(old).toBeGreaterThan(50);
+    const seen = prompts();
+    for (let i = 0; i < old; i++) expect(seen).toContain(`MARK-${i}-`);
+    // ...and nothing from the tail, which stays word for word
+    expect(seen).not.toContain(`MARK-${old}-`);
+    expect(result.slice(1)).toEqual(messages.slice(old));
+  });
+
+  test('a long history is folded in parts, each given the summary so far', async () => {
+    let n = 0;
+    streamChat.mockImplementation(async () => ({ response: `summary v${++n}` }));
+    const result = await compression.compressIfNeeded('in-parts', talk(), 0);
+    expect(streamChat.mock.calls.length).toBeGreaterThan(1);
+    expect(streamChat.mock.calls[0][0].messages[1].content).toContain('(none yet)');
+    expect(streamChat.mock.calls[1][0].messages[1].content).toContain('summary v1');
+    expect(result[0].content).toContain(`summary v${n}`);
+  });
+
+  test('the summary is saved: the next turn does not summarize again', async () => {
+    const messages = talk();
+    const first = await compression.compressIfNeeded('saved', messages, 0);
+    const calls = streamChat.mock.calls.length;
+    expect(calls).toBeGreaterThan(0);
+    expect(fs.existsSync(compression._stateFile('saved'))).toBe(true);
+
+    const again = await compression.compressIfNeeded('saved', messages, 0);
+    expect(streamChat.mock.calls.length).toBe(calls);
+    expect(again).toEqual(first);
+
+    // New messages join the tail; the summary stands
+    const longer = [...messages, { role: 'user', content: 'and then?' }, { role: 'assistant', content: 'this.' }];
+    const third = await compression.compressIfNeeded('saved', longer, 0);
+    expect(streamChat.mock.calls.length).toBe(calls);
+    expect(third[0]).toEqual(first[0]);
+    expect(third.slice(-2)).toEqual(longer.slice(-2));
+
+    // ...also after a restart
+    compression._reset();
+    const reloaded = await compression.compressIfNeeded('saved', longer, 0);
+    expect(streamChat.mock.calls.length).toBe(calls);
+    expect(reloaded).toEqual(third);
+  });
+
+  test('a later compaction folds only what was added since', async () => {
+    const messages = talk();
+    await compression.compressIfNeeded('grows', messages, 0);
+    streamChat.mockClear();
+    streamChat.mockResolvedValue({ response: 'second summary' });
+    const longer = [...messages, ...talk(60).map((m, i) => ({ ...m, content: `NEW-${i}- ${'C'.repeat(5000)}` }))];
+    const result = await compression.compressIfNeeded('grows', longer, 0);
+    expect(streamChat).toHaveBeenCalled();
+    const seen = prompts();
+    expect(seen).toContain('Compressed summary of conversation.'); // the summary so far
+    expect(seen).not.toContain('MARK-0-');                          // not the messages behind it
+    expect(seen).toContain('NEW-0-');
+    expect(result[0].content).toContain('second summary');
+  });
+
+  test('a rewound session drops a summary that no longer fits', async () => {
+    const messages = talk();
+    await compression.compressIfNeeded('rewound', messages, 0);
+    const short = messages.slice(0, 10);
+    const result = await compression.compressIfNeeded('rewound', short, 0);
+    expect(result).toEqual(short);
+    expect(fs.existsSync(compression._stateFile('rewound'))).toBe(false);
+  });
+
+  test('the last request before the tail is carried word for word', async () => {
+    const messages = [{ role: 'user', content: 'Build the quarterly report from /data/q3.csv' }, ...toolWork(30).slice(1)];
+    process.env.PRE_COMPACT_TRIM = '0';
+    const result = await compression.compressIfNeeded('pinned', messages, 0);
+    expect(result[0].content).toContain('[Compressed conversation context');
+    const tailHasUser = result.slice(1).some(m => m.role === 'user');
+    expect(tailHasUser || result[0].content.includes('request ')).toBe(true);
+    expect(result[0].content).toMatch(/word for word:\n"""\n(request \d+|Build the quarterly report)/);
+  });
+
+  test('old tool results are trimmed first, without asking the model', async () => {
+    const messages = toolWork();
+    const copy = JSON.parse(JSON.stringify(messages));
+    const result = await compression.compressIfNeeded('trim', messages, 0);
+    expect(streamChat).not.toHaveBeenCalled();
+    expect(result.length).toBe(messages.length);
+    expect(messages).toEqual(copy); // the session itself is untouched
+    expect(result[2].content).toContain('RESULT-0-');
+    expect(result[2].content).toContain('trimmed to save context');
+    expect(result[2].content.length).toBeLessThan(1000);
+    expect(result[2].content).toMatch(/^<tool_response name="read_file">\n[\s\S]*<\/tool_response>$/);
+    expect(result[2]._tool_results[0].output.length).toBeLessThan(1000);
+    expect(result[2]._tool_results[0].tool_call_id).toBe('c0');
+    // the newest result is whole
+    expect(result[result.length - 1]).toBe(messages[messages.length - 1]);
+    expect(compression.estimateMessageTokens(result)).toBeLessThan(compression.estimateMessageTokens(messages) / 2);
+  });
+
+  test('trimming can be switched off', async () => {
+    process.env.PRE_COMPACT_TRIM = '0';
+    const result = await compression.compressIfNeeded('no-trim', toolWork(), 0);
+    expect(streamChat).toHaveBeenCalled();
+    expect(result[0].content).toContain('[Compressed conversation context');
+    expect(result.slice(1).every(m => !String(m.content).includes('trimmed to save context'))).toBe(true);
+  });
+
+  test('the tail never starts on a tool result', () => {
+    const messages = toolWork(10, 3000);
+    for (const keep of [500, 1000, 2000, 5000]) {
+      const cut = compression._tailStart(messages, 0, keep);
+      expect(messages[cut].role).not.toBe('tool');
+      expect(messages.length - cut).toBeGreaterThanOrEqual(compression.KEEP_RECENT_TURNS);
+    }
+  });
+
+  test('a summary that fails leaves the conversation as it was', async () => {
+    streamChat.mockResolvedValue({ response: '' });
+    const messages = talk();
+    const result = await compression.compressIfNeeded('fails', messages, 0);
+    expect(result).toEqual(messages);
+    streamChat.mockRejectedValue(new Error('model unreachable'));
+    expect(await compression.compressIfNeeded('fails', messages, 0)).toEqual(messages);
+  });
+
+  test('when a later part fails, the parts already folded are kept', async () => {
+    streamChat.mockResolvedValueOnce({ response: 'part one' }).mockRejectedValue(new Error('gone'));
+    const messages = talk();
+    const result = await compression.compressIfNeeded('partial', messages, 0);
+    expect(result[0].content).toContain('part one');
+    expect(result.length).toBeGreaterThan(18); // more than the tail: the unfolded middle is still there
+    expect(result.length).toBeLessThan(messages.length);
+    expect(result[1].role).not.toBe('tool');
+  });
+
+  test('the threshold is a setting', async () => {
+    const messages = talk(40); // ~57K tokens: under the default threshold
+    expect(await compression.compressIfNeeded('setting', messages, 0)).toEqual(messages);
+    expect(streamChat).not.toHaveBeenCalled();
+    process.env.PRE_COMPACT_THRESHOLD = '0.3';
+    const result = await compression.compressIfNeeded('setting', messages, 0);
+    expect(result[0].content).toContain('[Compressed conversation context');
+    expect(compression.settings().threshold).toBe(0.3);
+    process.env.PRE_COMPACT_THRESHOLD = '50';
+    expect(compression.settings().threshold).toBe(0.5);
+    process.env.PRE_COMPACT_THRESHOLD = 'nonsense';
+    expect(compression.settings().threshold).toBe(compression.COMPRESSION_THRESHOLD);
+  });
+
+  test('compactNow compacts below the threshold and says what it did', async () => {
+    const messages = talk(40);
+    const done = await compression.compactNow('manual', messages, 0);
+    expect(done.ok).toBe(true);
+    expect(done.summarized).toBeGreaterThan(0);
+    expect(done.after).toBeLessThan(done.before);
+    expect(done.message).toMatch(/Summarized \d+ earlier messages/);
+    const view = await compression.compressIfNeeded('manual', messages, 0);
+    expect(view[0].content).toContain('[Compressed conversation context');
+
+    // asked again at once, there is nothing to add
+    streamChat.mockClear();
+    const again = await compression.compactNow('manual', messages, 0);
+    expect(again.ok).toBe(false);
+    expect(again.message).toMatch(/nothing older/);
+    expect(streamChat).not.toHaveBeenCalled();
+
+    // a conversation smaller than the usual tail is compacted too, when asked
+    const small = await compression.compactNow('manual-small', talk(24, 1500), 0);
+    expect(small.ok).toBe(true);
+    expect(small.summarized).toBeGreaterThan(6);
+
+    const nothing = await compression.compactNow('manual-short', talk(4), 0);
+    expect(nothing.ok).toBe(false);
+    expect(nothing.message).toMatch(/too short/);
+  });
+
+  test('the client is told once when a summary is made', async () => {
+    const events = [];
+    const messages = talk();
+    await compression.compressIfNeeded('told', messages, 0, { onEvent: e => events.push(e) });
+    await compression.compressIfNeeded('told', messages, 0, { onEvent: e => events.push(e) });
+    expect(events.length).toBe(1);
+    expect(events[0]).toMatchObject({ type: 'context_compacted', sessionId: 'told', forced: false });
+    expect(events[0].after).toBeLessThan(events[0].before);
+  });
+
+  test('forget removes what was saved', async () => {
+    await compression.compressIfNeeded('gone', talk(), 0);
+    expect(fs.existsSync(compression._stateFile('gone'))).toBe(true);
+    compression.forget('gone');
+    expect(fs.existsSync(compression._stateFile('gone'))).toBe(false);
+  });
+});

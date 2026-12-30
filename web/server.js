@@ -15,6 +15,7 @@ const buddyDaemon = require('./src/buddy-daemon');
 const {
   listSessions, getSession, appendMessage, createSession,
 } = require('./src/sessions');
+const { compactSession } = require('./src/compression');
 const { ARTIFACTS_DIR } = require('./src/constants');
 const contextWindow = require('./src/context-window');
 const cronSystem = require('./src/tools/cron');
@@ -379,6 +380,15 @@ wss.on('connection', (ws) => {
       return;
     }
 
+    // Handle /compact — summarize the older part of this conversation now.
+    // Also reached by sending the text "/compact" as a message (below), so
+    // every client has it without a change of its own.
+    if (msg.type === 'compact') {
+      const result = await compactSession(sessionId);
+      if (ws.readyState === 1) ws.send(JSON.stringify({ type: 'compact_result', sessionId, ...result }));
+      return;
+    }
+
     // Handle tool confirmation responses
     if (msg.type === 'confirm') {
       const resolver = pendingConfirms.get(msg.id);
@@ -433,6 +443,19 @@ wss.on('connection', (ws) => {
       console.log(`[ws] Received message: ${msg.content?.slice(0, 80)}...`);
       let userContent = msg.content;
       if (!userContent || !userContent.trim()) return;
+
+      // "/compact" typed as a message: answer it as a reply that is not kept
+      // in the session, so a client that knows nothing of the command still
+      // shows the outcome and sees its turn end.
+      if (/^\/compact\s*$/i.test(userContent)) {
+        const result = await compactSession(sessionId);
+        if (ws.readyState === 1) {
+          ws.send(JSON.stringify({ type: 'compact_result', sessionId, viaMessage: true, ...result }));
+          ws.send(JSON.stringify({ type: 'token', content: result.message }));
+          ws.send(JSON.stringify({ type: 'done', stats: {}, context: { used: 0, max: 0, pct: 0 }, notSaved: true }));
+        }
+        return;
+      }
 
       // Per-message escalation: either the UI toggle (msg.escalate) or a leading
       // /escalate prefix in the content. Strip the prefix before persisting so
