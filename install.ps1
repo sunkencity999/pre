@@ -460,7 +460,9 @@ if ($vramGB -ge 28) {
     if ($vramGB -lt 16) {
         Note-Local "warn" "VRAM is low (${vramGB}GB). The model will partly run on the CPU."
     }
-} elseif ($ramGB -ge 32) {
+} elseif ($ramGB -ge 48 -or ($ramGB -ge 32 -and (Test-Path (Join-Path $(if ($env:OLLAMA_MODELS) { $env:OLLAMA_MODELS } else { Join-Path $env:USERPROFILE ".ollama\models" }) "manifests\registry.ollama.ai\library\gemma4\26b-a4b-it-q8_0")))) {
+    # Below 48GB q8_0 leaves too little for Windows and a usable context window;
+    # a q8_0 already downloaded by an earlier run is kept.
     $BASE_MODEL = "gemma4:26b-a4b-it-q8_0"
     $QUANT = "q8_0"
     $MODEL_SIZE_GB = 28
@@ -472,7 +474,7 @@ if ($vramGB -ge 28) {
     $MODEL_SIZE_GB = 15
     $MODEL_SIZE_LABEL = "~15GB"
     Note-Local "warn" "Quant: q4_K_M (${MODEL_SIZE_LABEL}, good quality) - CPU mode, ${ramGB}GB RAM"
-    Note-Local "warn" "Add an NVIDIA GPU or upgrade to 32GB+ RAM for q8_0 quantization."
+    Note-Local "warn" "Add an NVIDIA GPU or upgrade to 48GB+ RAM for q8_0 quantization."
 }
 
 # Context window from the memory left after the model weights. On NVIDIA
