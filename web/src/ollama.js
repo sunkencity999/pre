@@ -333,7 +333,7 @@ function providerErrorText(error) {
  * Stream a chat request to an OpenAI-compatible API via SSE.
  * Returns the same { response, toolCalls, stats } shape as the Ollama path.
  */
-function _streamChatOpenAI({ messages, tools, maxTokens = 8192, onToken, signal, provider, extraOptions, reasoningEffort, effortSupported, responseFormat }) {
+function _streamChatOpenAI({ messages, tools, maxTokens = 8192, onToken, signal, provider, extraOptions, reasoningEffort, effortSupported, reasoningControl, responseFormat, fallback = false }) {
   return new Promise((resolve, reject) => {
     let aborted = false;
     let cutOff = false; // the answer stopped at the token limit (reported as `truncated`)
@@ -408,6 +408,7 @@ function _streamChatOpenAI({ messages, tools, maxTokens = 8192, onToken, signal,
       stream: true,
       stream_options: { include_usage: true },
       ...tokenParam,
+      ...inference.reasoningOptions(provider, reasoningControl),
       ...inference.chatOptions(effortSupported ? {...provider, reasoning_effort:true} : provider, extraOptions, reasoningEffort),
       ...(responseFormat ? { response_format: responseFormat } : {}),
       messages: normalizedMessages,
@@ -452,15 +453,25 @@ function _streamChatOpenAI({ messages, tools, maxTokens = 8192, onToken, signal,
           let msg = `HTTP ${res.statusCode}`;
           try {
             const parsed = JSON.parse(errData);
-            msg = parsed.error?.message || parsed.error?.type || msg;
+            msg = [parsed.error?.message || parsed.error?.type || msg, parsed.error?.param].filter(Boolean).join(' ');
           } catch {}
           // Rejected parameters can be removed before any stream starts. A
           // partial response, auth error or transient outage is never retried.
-          if ([400,422].includes(res.statusCode) && !signal?.aborted &&
-              ['temperature','top_p','reasoning_effort'].some(k =>
-                Object.hasOwn(bodyObj,k) && new RegExp('\\b'+k+'\\b','i').test(msg))) {
-            return _streamChatOpenAI({messages,tools,maxTokens,onToken,signal,provider,responseFormat})
-              .then(r => { r.stats.controls_rejected = true; resolve(r); }, reject);
+          if (!fallback && [400,422].includes(res.statusCode) && !signal?.aborted) {
+            const rejected = inference.rejectedControl(bodyObj, msg);
+            if (rejected) {
+              // Preserve independent sampling when an effort hint is rejected.
+              const sampling = rejected === 'sampling';
+              return _streamChatOpenAI({messages,tools,maxTokens,onToken,signal,provider,responseFormat,
+                extraOptions: sampling ? undefined : extraOptions,
+                reasoningControl: sampling ? reasoningControl : undefined,
+                reasoningEffort: sampling ? reasoningEffort : undefined, effortSupported, fallback:true})
+                .then(r => {
+                  r.stats.controls_rejected = true;
+                  r.stats.rejected_control = rejected;
+                  resolve(r);
+                }, reject);
+            }
           }
           const err = new Error(`Remote API error: ${msg}`);
           err.httpStatus = res.statusCode;
@@ -578,9 +589,10 @@ function _streamChatOpenAI({ messages, tools, maxTokens = 8192, onToken, signal,
           if (choice.finish_reason === 'length') cutOff = true; // stopped by the token limit, not by the model
 
           // Thinking / reasoning content (DeepSeek, some providers)
-          if (delta.reasoning_content) {
-            thinking += delta.reasoning_content;
-            if (onToken) onToken({ type: 'thinking', content: delta.reasoning_content });
+          const thought = delta.reasoning_content || delta.reasoning;
+          if (typeof thought === 'string' && thought) {
+            thinking += thought;
+            if (onToken) onToken({ type: 'thinking', content: thought });
           }
 
           // Regular content

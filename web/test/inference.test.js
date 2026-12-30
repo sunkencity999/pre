@@ -72,3 +72,40 @@ test('unsupported controls fall back once on parameter rejection, never on auth 
     expect(sent).toHaveLength(3);
   } finally {srv.close();}
 });
+
+test('reasoning extension fields are negotiated, bounded and independent of max tokens',()=>{
+  const {reasoningOptions}=require('../src/inference');
+  expect(reasoningOptions(provider,{kind:'budget',value:128,max_tokens:1})).toEqual({reasoning_budget_tokens:128});
+  expect(reasoningOptions(provider,{kind:'template',value:false})).toEqual({chat_template_kwargs:{enable_thinking:false}});
+  expect(reasoningOptions(provider,{kind:'effort',value:'none'})).toEqual({reasoning_effort:'none'});
+  expect(reasoningOptions({...provider,base_url:'https://example.org/v1'},{kind:'budget',value:200})).toEqual({});
+  for(const value of [-1,65537,1.5,'256',NaN])expect(reasoningOptions(provider,{kind:'budget',value})).toEqual({});
+});
+test('a declined budget preserves independent sampling, schema and usage on one safe retry',async()=>{
+  const sent=[];
+  const srv=http.createServer((req,res)=>{
+    let raw='';req.on('data',part=>raw+=part);
+    req.on('end',()=>{
+      const body=JSON.parse(raw);sent.push(body);
+      if('reasoning_budget_tokens' in body){
+        res.writeHead(422);
+        return res.end('{"error":{"message":"Not supported","param":"reasoning_budget_tokens"}}');
+      }
+      res.writeHead(200,{'Content-Type':'text/event-stream'});
+      res.end('data: {"choices":[{"delta":{"reasoning":"private"}}]}\n\ndata: {"choices":[{"delta":{"content":"ok"}}]}\n\ndata: {"choices":[],"usage":{"completion_tokens":4,"completion_tokens_details":{"reasoning_tokens":3}}}\n\ndata: [DONE]\n\n');
+    });
+  });
+  await new Promise(r=>srv.listen(0,'127.0.0.1',r));
+  try{
+    const p={...provider,base_url:'http://127.0.0.1:'+srv.address().port+'/v1'};
+    const result=await runWithProviderOverride(p,()=>streamChat({messages:[{role:'user',content:'hi'}],
+      extraOptions:{temperature:.65},reasoningControl:{kind:'budget',value:32},maxTokens:52000,responseFormat:{type:'json_object'}}));
+    expect(sent).toHaveLength(2);
+    expect(sent[0]).toMatchObject({temperature:.65,max_tokens:52000,reasoning_budget_tokens:32});
+    const {reasoning_budget_tokens,...other}=sent[0];
+    expect(sent[1]).toEqual(other);
+    expect(result.response).toBe('ok');
+    expect(result.thinking).toBe('private');
+    expect(result.stats).toMatchObject({reasoning_tokens:3,rejected_control:'reasoning'});
+  }finally{srv.close();}
+});
