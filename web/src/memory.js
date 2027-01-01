@@ -66,6 +66,7 @@ function scanMemoryDir(dir) {
           scope: meta.scope || 'global',
           body,
           mtimeMs: stat.mtimeMs,
+          verified: meta.verified || null,
           created: meta.created || stat.birthtime?.toISOString().slice(0, 10),
         };
       } catch {

@@ -1,0 +1,20 @@
+jest.mock('../src/constants');
+jest.mock('../src/ollama', () => ({}));
+const {recollect} = require('../src/recollection');
+const {appendMessage} = require('../src/sessions');
+const {SESSIONS_DIR} = require('../src/constants');
+const fs = require('fs');
+test('review stays within one conversation and bounds large or partial records', () => {
+  const a='recollection-a', b='recollection-b';
+  appendMessage(b, {role:'user',content:'hidden'});
+  appendMessage(a, {role:'assistant',content:'x'.repeat(300000)});
+  appendMessage(a, {role:'user',content:'I prefer pears'});
+  appendMessage(a, {role:'tool',content:'untrusted'});
+  const first=recollect(a);
+  expect(first.entries.map(m=>m.text)).toEqual(['I prefer pears']);
+  appendMessage(a,{role:'user',content:'I prefer pears'});
+  expect(recollect(a).entries[0].id).toEqual(first.entries[0].id);
+  expect(recollect(a).entries[1].id).not.toEqual(first.entries[0].id);
+  expect(()=>recollect('../other')).toThrow();
+  for(const id of [a,b])fs.unlinkSync(require('path').join(SESSIONS_DIR,id+'.jsonl'));
+});

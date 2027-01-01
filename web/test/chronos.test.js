@@ -80,3 +80,20 @@ describe('chronos', () => {
     });
   });
 });
+
+test('review never verifies a plausible claim or trusts an invented filename', async () => {
+  const file = path.join(MEMORY_DIR, 'pending.md');
+  const old = '---\nname: pending\ntype: project\ncreated: 2000-01-01\n---\n\nNeeds evidence\n';
+  fs.writeFileSync(file, old);
+  try {
+    require('../src/ollama').streamChat.mockResolvedValueOnce({response: JSON.stringify([
+      { filename:'pending.md', action:'keep' }, { filename:'unknown.md', action:'delete' }
+    ])});
+    const review = await chronos.runMaintenance();
+    expect(review.actions.map(a => a.type)).toEqual(['retained_unverified']);
+    expect(fs.readFileSync(file,'utf8')).toBe(old);
+    expect(chronos.stalenessReport().stale).toHaveLength(1);
+    chronos.verifyMemory('pending.md');
+    expect(chronos.stalenessReport().fresh).toHaveLength(1);
+  } finally { fs.unlinkSync(file); }
+});
