@@ -93,6 +93,12 @@ node server.js
 
 See the [generated tool catalog](../docs/TOOLS.md) for built-in tool definitions. A particular session can have fewer tools or additional custom and MCP tools. The [agent loop](src/tools.js) can use several tools in one round.
 
+## Physical device actions
+
+Standalone PRE can opt into `native_action` with `PRE_NATIVE_ACTIONS=1` for interactive turns on a desktop outside a container. Holon supplies its own scoped host connection. The model gets a live list of supported reads, changes and locally defined command names. Operating system, storage, sound level, power settings and service queries depend on installed adapters.
+
+A setting change requires one interactive approval, checks the previous value and reports the observed result. A failed readback leaves the outcome uncertain. A declined change stops further dispatch in the turn. Fixed commands are optional. Configure `~/.holon/commands.json` on the physical host with version 1, enabled true and a commands object mapping names to fixed arrays of absolute executable path and arguments. Treat command output as visible to the configured model. Ordinary shell and file tools keep their existing scope.
+
 ## Native App Integrations
 
 Native integrations use accounts already configured on that machine. Availability depends on the operating system, installed apps and permissions. The first request may trigger an OS permission prompt.

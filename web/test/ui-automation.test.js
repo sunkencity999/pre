@@ -270,6 +270,13 @@ describe('findElement', () => {
     expect(ui.findElement(s, '2', { labelOnly: true }).el.n).toBe('2');
   });
 
+  test('two identical buttons in different rows must be selected by reference', () => {
+    const many = snap([{p:'w/0',k:'button',n:'Buy'}, {p:'w/1',k:'button',n:'Buy'}]);
+    new ui.RefTable().assign(many);
+    expect(ui.findElement(many,'Buy').error).toMatch(/2 elements match/);
+    expect(ui.findElement(many,'['+many.elements[1].num+']').el.p).toBe('w/1');
+  });
+
   test('several different matches list the candidates', () => {
     const many = snap([
       { p: 'w/0', k: 'button', n: 'Open file' },

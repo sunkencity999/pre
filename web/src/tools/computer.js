@@ -654,7 +654,7 @@ async function locate(ref) {
   if (ref === undefined || ref === null || ref === '') {
     return { error: 'element required — a number from action=see, or the element\'s label.' };
   }
-  const numeric = isNumericRef(ref);
+  const numeric = isNumericRef(ref) || /^\d+$/.test(String(ref).trim()) || /^\[#?\d+\]\s+/.test(String(ref).trim());
   if (!_snap) {
     if (numeric || typeof ref === 'number') return { error: 'Element numbers come from action=see. Look at the app first (action=see, or action=open with app), then use the numbers it lists.' };
     if (!_targetApp) return { error: 'Say which app first: action=open app="Name", or action=see.' };
@@ -666,7 +666,7 @@ async function locate(ref) {
     snap = res;
   }
   let hit = ui.findElement(snap, ref);
-  if (hit.error && Date.now() - _snapAt > 300) {
+  if (hit.error && !numeric && !/elements match/.test(hit.error) && Date.now() - _snapAt > 300) {
     // The window may have changed since the last look.
     const res = await look({ sticky: true });
     if (res.ok) {
@@ -697,8 +697,15 @@ async function onElement(cmd, el, snap, extra = {}) {
   if (!res.ok && res.code === 'stale' && el.n) {
     const fresh = await look({ sticky: true });
     if (fresh.ok) {
-      const again = fresh.elements.find((e) => e.k === el.k && ui.norm(e.n) === ui.norm(el.n));
-      if (again) res = await ui.call({ cmd, ...ident(again, fresh), ...extra });
+      const matches = tree => tree.elements.filter(e => e.k === el.k && e.r === el.r && ui.norm(e.n) === ui.norm(el.n));
+      const same = snap.app?.pid && snap.app.pid === fresh.app?.pid && snap.window && fresh.window &&
+        snap.window.title === fresh.window.title && snap.window.index === fresh.window.index;
+      const found = matches(fresh);
+      if (same && matches(snap).length === 1 && found.length === 1) {
+        res = await ui.call({ cmd, ...ident(found[0], fresh), ...extra });
+        // A coordinate fallback would use the original, now stale rectangle.
+        if (!res.ok && ['no_action','bad_request','unsupported'].includes(res.code)) return {ok:false,code:'stale'};
+      }
     }
   }
   return res;

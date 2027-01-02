@@ -90,7 +90,7 @@ function makeApp() {
         return {
           ok: true,
           app: { name: 'Notes', pid: 4242 },
-          window: { title: state.dialog ? 'Confirm' : 'Notes', index: 0, frame: [100, 100, 800, 600] },
+          window: { title: state.changedTitle || (state.dialog ? 'Confirm' : 'Notes'), index: 0, frame: [100, 100, 800, 600] },
           windows: state.dialog ? ['Confirm', 'Notes'] : ['Notes'],
           menus: ['File', 'Edit'],
           root: 'window',
@@ -99,7 +99,7 @@ function makeApp() {
         };
       }
       case 'act': {
-        if (state.staleOnce) { state.staleOnce = false; return { ok: false, code: 'stale', error: 'gone' }; }
+        if (state.staleOnce) { state.staleOnce = false; state.changedTitle=state.afterStale; return { ok: false, code: 'stale', error: 'gone' }; }
         const hit = find(req);
         if (!hit) return { ok: false, code: 'stale', error: 'gone' };
         const { el } = hit;
@@ -289,6 +289,14 @@ describe('acting on elements', () => {
     const out = text(await computer.computerUse({ action: 'click', element: 'New' }));
     expect(out).toContain('Clicked button "New".');
     expect(callsOf('act').length).toBe(2);
+  });
+
+  test('a stale target never follows the same label into a new window', async () => {
+    app.state.staleOnce = true;
+    app.state.afterStale = 'Another document';
+    const out = text(await computer.computerUse({action:'click',element:'New'}));
+    expect(out).toMatch(/Error:/);
+    expect(callsOf('act')).toHaveLength(1);
   });
 
   test('unknown labels say so and do nothing', async () => {

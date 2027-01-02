@@ -331,6 +331,7 @@ async function executeTool(name, args, cwd, opts) {
 
   switch (name) {
     // Shell
+    case 'native_action': return opts?.deviceRouter?.call(args,opts) ?? 'Error: interactive host actions unavailable';
     case 'bash': return bashTool.bash(args, cwd);
 
     // Files
@@ -934,6 +935,7 @@ async function runToolLoop({ sessionId, cwd, send, signal, onConfirmRequest, use
   const activeDomains = tiers.getActiveDomains(sessionId);
   if (userMessage) {
     tiers.resolveKeywords(sessionId, userMessage);
+    if (onConfirmRequest?.interactive && require('./native-routing').dedicated(userMessage)) activeDomains.add('desktop');
   }
   let pendingClickWarning = null; // Click-loop warning to inject with next screenshot
   let emptyResponseNudged = false; // One-shot: nudge model if thinking consumed entire budget
@@ -944,10 +946,13 @@ async function runToolLoop({ sessionId, cwd, send, signal, onConfirmRequest, use
   // Turn 0 uses async version (relevance-ranked memory/experience), cached for reuse.
   let cachedSystemPrompt = null;
   // Tool definitions are rebuilt only when domains change (via request_tools).
+  const deviceRouter = isUserLoop && onConfirmRequest?.interactive
+    ? (signal?.holon ? signal.holon.actions : require('./native-routing').standalone()) : null;
   let cachedTools = null;
   let toolDefsStale = true; // Start stale so first turn builds
 
   try { // eslint-disable-line -- try/finally ensures slot release on abort
+  await deviceRouter?.prepare(userMessage);
   // Kinds of work the owner allowed in this reply (Checkride "ask first").
   const ratingsAllowed = new Set();
 
@@ -1066,7 +1071,8 @@ async function runToolLoop({ sessionId, cwd, send, signal, onConfirmRequest, use
       cachedTools = buildToolDefs({ activeDomains });
       toolDefsStale = false;
     }
-    const tools = lastAllowedTurn ? [] : cachedTools;
+    const tools = lastAllowedTurn ? [] : (deviceRouter?.tools(cachedTools) || cachedTools);
+    if(deviceRouter && !lastAllowedTurn) messages[0].content += deviceRouter.note();
 
     // Context headroom is local to this conversation. The selected transport
     // applies the actual provider's output limit after routing, exactly once.
@@ -1383,6 +1389,12 @@ async function runToolLoop({ sessionId, cwd, send, signal, onConfirmRequest, use
         send({ type: 'tool_result', id: toolId, name: toolName, output, status: 'skipped' });
         return { name: toolName, output };
       }
+      const redirect = deviceRouter?.guard(toolName);
+      if (redirect) {
+        const output = 'Error: '+redirect;
+        send({type:'tool_result',id:toolId,name:toolName,output,status:'blocked',failed:true});
+        return {name:toolName,output};
+      }
       // Run pre_tool hooks (can block)
       const preHook = hooks.runHooks('pre_tool', { tool: toolName, args: toolArgs, sessionId, cwd });
       if (preHook.blocked) {
@@ -1401,13 +1413,15 @@ async function runToolLoop({ sessionId, cwd, send, signal, onConfirmRequest, use
         const toolPromise = executeTool(toolName, toolArgs, cwd, {
           onStatus: (event) => send({ type: 'agent_status', ...event }),
           sessionId,
-          signal: roundSignal,
+          signal: roundSignal, deviceRouter,
           // Mid-tool confirmation: a tool can ask before one risky step
           // (desktop control does, for delete/send/pay and password fields).
           confirm: async (detail) => {
             if (superseded() || roundSignal?.aborted) return false;
             if (!onConfirmRequest) return true;
-            return onConfirmRequest(`${toolId}_c${++confirmSeq}`, toolName, { ...toolArgs, _confirm: detail });
+            const yes = await onConfirmRequest(`${toolId}_c${++confirmSeq}`, toolName, { ...toolArgs, _confirm: detail });
+            if(!yes) deviceRouter?.deny();
+            return yes;
           },
         });
         if (signal) {
@@ -1577,6 +1591,12 @@ async function runToolLoop({ sessionId, cwd, send, signal, onConfirmRequest, use
 
         send({ type: 'tool_call', name: toolName, args: toolArgs, id: toolId, status: 'running' });
 
+        if (deviceRouter?.stopped) {
+          const output = 'Stopped after a refusal or uncertain result.';
+          send({type:'tool_result',id:toolId,name:toolName,output,status:'skipped',failed:true});
+          toolResults.push({name:toolName,output});
+          continue;
+        }
         // Check if confirmation is needed
         const needsConfirm = CONFIRM_TOOLS.has(toolName)
           || (CONFIRM_ACTIONS[toolName] && CONFIRM_ACTIONS[toolName].has(toolArgs.action));
@@ -1597,6 +1617,7 @@ async function runToolLoop({ sessionId, cwd, send, signal, onConfirmRequest, use
               : toolArgs;
             const approved = await onConfirmRequest(toolId, toolName, shown);
             if (!approved) {
+              deviceRouter?.deny();
               send({ type: 'tool_result', id: toolId, name: toolName, output: 'Skipped by user', status: 'skipped' });
               toolResults.push({ name: toolName, output: 'Tool execution skipped by user.' });
               continue;

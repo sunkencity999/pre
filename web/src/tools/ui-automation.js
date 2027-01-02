@@ -500,7 +500,7 @@ function findElement(snapshot, ref, opts = {}) {
     const best = usable.length ? usable : active.length ? active : tier;
     if (best.length === 1) return { el: best[0] };
     const first = best[0];
-    if (best.every((e) => e.k === first.k && norm(e.n) === norm(first.n)) && best.length <= 2) return { el: first, ambiguous: best.length };
+    // Identically named controls can belong to different rows. Require a reference.
     return {
       error: `${best.length} elements match "${label}": ${best.slice(0, 8).map((e) => lineOf(e)).join('; ')}. Pass the number in brackets, e.g. "[${first.num}]".`,
     };
