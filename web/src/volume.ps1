@@ -1,5 +1,6 @@
 # Use the default multimedia output. No synthetic keypresses or foreground changes.
-param([ValidateRange(-1,100)][int]$Percent = -1)
+param([ValidateRange(-1,100)][int]$Percent = -1,
+      [ValidateSet('Read','On','Off')][string]$Mute)
 $ErrorActionPreference = "Stop"
 Add-Type -TypeDefinition @'
 using System;
@@ -20,14 +21,26 @@ namespace PreAudio {
   void Register(); void Unregister(); void Count(); void SetDb();
   void SetMasterVolumeLevelScalar(float value, IntPtr ctx);
   void GetDb(); void GetMasterVolumeLevelScalar(out float value);
+  void SetChannelDb(); void SetChannelScalar(); void GetChannelDb(); void GetChannelScalar();
+  void SetMute([MarshalAs(UnmanagedType.Bool)] bool muted, IntPtr ctx);
+  void GetMute([MarshalAs(UnmanagedType.Bool)] out bool muted);
  }
  public static class Mixer {
-  public static int Level(int pct) {
-    Device device; object raw; float scalar;
+  private static Endpoint DefaultOutput() {
+    Device device; object raw;
     ((Devices)new Enumerator()).GetDefaultAudioEndpoint(0,1,out device);
     Guid id=typeof(Endpoint).GUID;
     device.Activate(ref id,23,IntPtr.Zero,out raw);
-    Endpoint volume=(Endpoint)raw;
+    return (Endpoint)raw;
+  }
+  public static int Mute(string mode) {
+    Endpoint output=DefaultOutput(); bool muted;
+    if(mode=="On" || mode=="Off")output.SetMute(mode=="On",IntPtr.Zero);
+    output.GetMute(out muted);
+    return muted ? 1 : 0;
+  }
+  public static int Level(int pct) {
+    Endpoint volume=DefaultOutput(); float scalar;
     if(pct>=0)volume.SetMasterVolumeLevelScalar(pct/100f,IntPtr.Zero);
     volume.GetMasterVolumeLevelScalar(out scalar);
     return (int)Math.Round(scalar*100);
@@ -35,4 +48,4 @@ namespace PreAudio {
  }
 }
 '@
-[PreAudio.Mixer]::Level($Percent)
+if ($Mute) { [PreAudio.Mixer]::Mute($Mute) } else { [PreAudio.Mixer]::Level($Percent) }

@@ -95,7 +95,11 @@ See the [generated tool catalog](../docs/TOOLS.md) for built-in tool definitions
 
 ## Physical device actions
 
-Standalone PRE can opt into `native_action` with `PRE_NATIVE_ACTIONS=1` for interactive turns on a desktop outside a container. Holon supplies its own scoped host connection. The model gets a live list of supported reads, changes and locally defined command names. Operating system, storage, sound level, power settings and service queries depend on installed adapters.
+Standalone PRE can opt into `native_action` with `PRE_NATIVE_ACTIONS=1` for interactive turns on a desktop outside a container. Holon supplies its own scoped host connection. The model gets a live list of supported reads, changes and locally defined command names. Operating system, storage, output volume and mute, brightness, power settings and service queries depend on installed adapters.
+
+Ask “What is my screen brightness?” or “Set the screen to 45% brightness.” The host checks for one active built-in Mac display, one Windows WMI brightness controller, or a Linux backlight or GNOME session. macOS uses the private DisplayServices framework when available. Windows can expose adaptive brightness by power source. GNOME can expose ambient brightness, rotation lock and input feedback preferences. Some controls depend on sensors, drivers or host permissions. Manual brightness leaves automatic preferences alone. Mute affects speaker output, never the microphone.
+
+A display change binds the reviewed device and old reading, shows the requested or nearest hardware level, and checks the result. The host does not elevate privileges. To inspect supported controls use `native_action` with `action: "capabilities"`. Use `value` for brightness (1–100), volume (0–100) and sleep (minutes). Use `enabled` for mute and other switches.
 
 A setting change requires one interactive approval, checks the previous value and reports the observed result. A failed readback leaves the outcome uncertain. A declined change stops further dispatch in the turn. Fixed commands are optional. Configure `~/.holon/commands.json` on the physical host with version 1, enabled true and a commands object mapping names to fixed arrays of absolute executable path and arguments. Treat command output as visible to the configured model. Ordinary shell and file tools keep their existing scope.
 

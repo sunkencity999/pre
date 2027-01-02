@@ -1,8 +1,8 @@
 'use strict';
 // Route suggestions cannot grant authority. Only the interactive harness can
 // approve a write. Never expose native execution to implicit/background turns.
-const {schema,local,writes}=require('./native-actions');
-const supported=['device_status','disk_space','get_volume','set_volume','get_display_sleep','set_display_sleep','service_status','run_recipe'];
+const {schema,local,writes,toggles,displayNames}=require('./native-actions');
+const supported=['device_status','disk_space','get_volume','set_volume','get_mute','set_mute',...displayNames.flatMap(n=>['get_'+n,'set_'+n]),'get_display_sleep','set_display_sleep','service_status','run_recipe'];
 const fallbackTools=new Set(['computer','screenshot','bash','applescript','powershell_script']);
 function explicit(text){
   return typeof text!=='string'||/\b(stack.?chan|buddy|robot|docker|container|in (?:my |the )?terminal|screenshot|visually|show me how|use (?:the )?(?:screen|mouse|gui))\b/i.test(text);
@@ -17,7 +17,13 @@ function dedicated(text){
   return '';
 }
 function target(text){
-  if(explicit(text))return '';
+  if(explicit(text)||/\b(?:tap|click|type(?! of\b)|enter|paste|press|hotkey|search for)\b/i.test(text))return '';
+  if(/\b(?:microphone|mic|camera|keyboard|photo|picture|image|led|video|website)\b/i.test(text))return '';
+  if(/\b(?:auto(?:matic)?[- ]?brightness|adaptive brightness|ambient light)\b/i.test(text))return 'get_adaptive_brightness';
+  if(/\b(?:brightness|(?:dim|brighten) (?:my |the |this )?(?:screen|display|monitor)|(?:screen|display|monitor) (?:dimmer|brighter))\b/i.test(text))return 'get_brightness';
+  if(/\b(?:auto[- ]?rotat(?:e|ion)|orientation lock|rotation lock)\b/i.test(text))return 'get_auto_rotate';
+  if(/\b(?:touch sounds?|input feedback sounds?)\b/i.test(text))return 'get_touch_sounds';
+  if(/\b(?:mute|unmute|muted|unmuted)\b/i.test(text))return 'get_mute';
   if(/\b(?:volume|sound level|speaker level)\b/i.test(text))return 'get_volume';
   if(/\b(?:screen|display|monitor)\b.{0,45}\b(?:timeout|sleep|turn off|stay on|never|awake)\b/i.test(text))return 'get_display_sleep';
   if(/\b(disk space|free space|storage space|free storage)\b/i.test(text))return 'disk_space';
@@ -26,16 +32,28 @@ function target(text){
   if(/\b(run|start) (my |the )?(recipe|approved script)\b/i.test(text))return 'run_recipe';
   return '';
 }
+function summary(op,args,plan){
+  if(op==='run_recipe')return op+' · '+args.name+' · run locally configured command';
+  const labels={set_brightness:'Display brightness',set_mute:'Speaker mute',set_auto_rotate:'Auto-rotate',
+    set_touch_sounds:'Touch sounds',set_adaptive_brightness:'Adaptive brightness',set_display_sleep:'Display sleep',set_volume:'Output volume'};
+  const format=n=>toggles.has(op)?(n?'on':'off'):op==='set_display_sleep'?(n===0?'never':n+' min'):n+'%';
+  const requested=toggles.has(op)?args.enabled:args.value;
+  const target=plan.target??requested;
+  return labels[op]+(args.source?' · '+args.source:'')+' · '+format(plan.previous)+' → '+format(target)+
+    (op==='set_brightness'&&target!==requested?' (nearest supported level to '+requested+'%)':'');
+}
 function create({inventory,invoke,prefer=true,notify=()=>{}}){
   let cap,first='',app='',held=false,attempted=false,redirected=false;
   const spent=new Set();
   async function prepare(text){
     first=''; cap=null;app=prefer?dedicated(text):'';
     try{
-      const c=await inventory();
+      const preferred=target(text);
+      const probe=displayNames.some(key=>preferred==='get_'+key)||/\b(?:screen|display|monitor|brightness|capabilities|yourself|your (?:own )?(?:tools|controls|hardware|settings)|native actions?|system controls?|hardware controls?|auto[- ]?rotate|touch sounds?|(?:get|set)_(?:brightness|adaptive_brightness|auto_rotate|touch_sounds))\b/i.test(text);
+      const c=await inventory({probe});
       if(!['darwin','linux','win32'].includes(c?.platform)||!Array.isArray(c.actions))return;
       cap={...c,actions:c.actions.filter(x=>supported.includes(x))};
-      if(prefer&&cap.actions.includes(target(text)))first=target(text);
+      if(prefer&&cap.actions.includes(preferred))first=preferred;
     }catch{cap=null;}
   }
   return {
@@ -72,7 +90,15 @@ function create({inventory,invoke,prefer=true,notify=()=>{}}){
     async call(args,opts){
       if(!cap||held||opts?.signal?.aborted)return 'Error: physical device actions unavailable.';
       const op=args?.action;
-      if(op==='capabilities')return JSON.stringify(cap);
+      if(op==='capabilities'){
+        try{
+          const fresh=await inventory({probe:true});
+          if(fresh?.platform===cap.platform&&Array.isArray(fresh.actions))
+            cap={...fresh,actions:fresh.actions.filter(x=>supported.includes(x))};
+          else throw Error();
+          return JSON.stringify(cap);
+        }catch{return 'Error: unable to refresh native device capabilities.';}
+      }
       if(!cap.actions.includes(op))return 'Error: unavailable. Check native_action capabilities.';
       const change=writes.has(op);
       const resource=op+':'+(args.source||args.name||'');
@@ -85,7 +111,7 @@ function create({inventory,invoke,prefer=true,notify=()=>{}}){
           if(plan?.state!=='review'||!/^[a-f0-9]{64}$/.test(plan.plan))throw Error();
           opts.signal?.throwIfAborted();
           if(!opts.confirm||!await opts.confirm({reason:'Change the physical '+cap.platform+' device once',
-              summary:op+' · '+(args.source||args.name||'host')+(op==='run_recipe'?' · run locally configured command': ' · '+plan.previous+' → '+args.value+(op==='set_volume'?'%':' min')),
+              summary:summary(op,args,plan),
               allowLabel:'Apply once'})){
             held=true;return 'Error: change declined. Stop here.';
           }

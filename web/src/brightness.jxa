@@ -1,0 +1,31 @@
+// Invoked by the local host only. Never pick an external monitor just because it is primary.
+ObjC.import('AppKit');
+ObjC.import('CoreGraphics');
+
+function run(argv) {
+    const screens = $.NSScreen.screens;
+    const panels = [];
+    for (let i = 0; i < screens.count; i++) {
+        const id = ObjC.unwrap(screens.objectAtIndex(i).deviceDescription.objectForKey('NSScreenNumber'));
+        if ($.CGDisplayIsBuiltin(id)) panels.push(id);
+    }
+    if (panels.length !== 1) throw Error('No single active built-in display');
+    const id = panels[0];
+    // DisplayServices is private. Probe at runtime and fail closed on an incompatible OS.
+    if (!$.NSBundle.bundleWithPath('/System/Library/PrivateFrameworks/DisplayServices.framework').load)
+        throw Error('DisplayServices unavailable');
+    ObjC.bindFunction('DisplayServicesGetBrightness', ['int', ['unsigned int', 'float *']]);
+    ObjC.bindFunction('DisplayServicesCanChangeBrightness', ['bool', ['unsigned int']]);
+    ObjC.bindFunction('DisplayServicesSetBrightness', ['int', ['unsigned int', 'float']]);
+    const level = Ref();
+    if ($.DisplayServicesGetBrightness(id, level) !== 0) throw Error('No brightness reading');
+    const raw = level[0], writable = $.DisplayServicesCanChangeBrightness(id);
+    if (argv.length) {
+        if (!writable || argv.length !== 3 || Number(argv[0]) !== id || Number(argv[1]) !== raw)
+            throw Error('Display changed');
+        const value = Number(argv[2]);
+        if (!(value >= 0.01 && value <= 1)) throw Error('Invalid level');
+        if ($.DisplayServicesSetBrightness(id, value) !== 0) throw Error('Change refused');
+    }
+    return JSON.stringify({id: String(id), raw: raw, writable: !!writable});
+}
