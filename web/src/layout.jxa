@@ -1,0 +1,37 @@
+// One ordinary window only. Avoid ambiguity between documents in the same app.
+// Return no document names to the model.
+ObjC.import('AppKit');
+function run(argv) {
+  const screens=$.NSScreen.screens,screen=screens.objectAtIndex(0);
+  const area=screen.visibleFrame, full=screen.frame;
+  const desktop={x:area.origin.x,y:full.size.height-area.origin.y-area.size.height,w:area.size.width,h:area.size.height};
+  const apps=$.NSWorkspace.sharedWorkspace.runningApplications;
+  const rows=[];
+  for(let i=0;i<apps.count;i++){
+    const app=apps.objectAtIndex(i);
+    if(Number(app.activationPolicy)!==0||app.hidden)continue;
+    const name=ObjC.unwrap(app.localizedName);
+    if(!name||name==='Holon')continue;
+    rows.push({name,pid:Number(app.processIdentifier)});
+  }
+  if(!argv.length)return JSON.stringify({desktop,apps:rows});
+  const pid=Number(argv[0]);
+  const item=rows.find(a=>a.pid===pid);
+  if(!item)throw Error('Application changed');
+  const procs=Application('System Events').applicationProcesses.whose({unixId:pid})();
+  if(procs.length!==1)throw Error('Unknown process');
+  const windows=procs[0].windows();
+  if(windows.length!==1)throw Error('Choose an app with one window');
+  const w=windows[0];
+  if(w.subrole()!=='AXStandardWindow')throw Error('Not a standard window');
+  const bounds=()=>w.position().concat(w.size());
+  if(argv.length===9){
+    const values=argv.slice(1).map(Number);
+    if(!values.every(Number.isSafeInteger)||JSON.stringify(values.slice(0,4))!==JSON.stringify(bounds()))
+      throw Error('Window moved');
+    w.size=values.slice(6,8);
+    w.position=values.slice(4,6);
+    delay(0.18);
+  }
+  return JSON.stringify({name:item.name,pid,desktop,bounds:bounds()});
+}

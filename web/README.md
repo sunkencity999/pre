@@ -103,6 +103,12 @@ A display change binds the reviewed device and old reading, shows the requested 
 
 A setting change requires one interactive approval, checks the previous value and reports the observed result. A failed readback leaves the outcome uncertain. A declined change stops further dispatch in the turn. Fixed commands are optional. Configure `~/.holon/commands.json` on the physical host with version 1, enabled true and a commands object mapping names to fixed arrays of absolute executable path and arguments. Treat command output as visible to the configured model. Ordinary shell and file tools keep their existing scope.
 
+### System Intelligence
+
+Use `system_status` with one area name such as `network`, `audio`, `workspace` or `power`. Direct changes depend on the host inventory. `set_output` uses a listed output, `layout_window` takes a current process ID and left, right or fill, and `set_power_mode` selects an installed plan. A registered fixed recipe named `restart.NAME` enables a reviewed `restart_service` for NAME with a process change check. A media key or settings panel is reported as a handoff. System readings can expose device and app names to the model.
+
+Check `profile_status` before asking to `apply_profile`. Choose night, focus, battery or presentation and 1–1440 minutes. Optional `delay` schedules a single start in up to 1440 minutes. An approved change is checked again against the device before execution. The private journal at `~/.holon/system-profile-v1.json` survives restarts. `restore_profile` ends a profile early while preserving manual changes. Only `dismiss_profile` intentionally discards a pending restore. Reconnect a missing device before retrying a pending restoration. Sleep or a stopped helper can delay recovery. Living Deck quiet applies in Holon only.
+
 ## Native App Integrations
 
 Native integrations use accounts already configured on that machine. Availability depends on the operating system, installed apps and permissions. The first request may trigger an OS permission prompt.

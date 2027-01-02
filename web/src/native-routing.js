@@ -2,7 +2,7 @@
 // Route suggestions cannot grant authority. Only the interactive harness can
 // approve a write. Never expose native execution to implicit/background turns.
 const {schema,local,writes,toggles,displayNames}=require('./native-actions');
-const supported=['device_status','disk_space','get_volume','set_volume','get_mute','set_mute',...displayNames.flatMap(n=>['get_'+n,'set_'+n]),'get_display_sleep','set_display_sleep','service_status','run_recipe'];
+const supported=[...require('./native-system').operations,'device_status','disk_space','get_volume','set_volume','get_mute','set_mute',...displayNames.flatMap(n=>['get_'+n,'set_'+n]),'get_display_sleep','set_display_sleep','service_status','run_recipe'];
 const fallbackTools=new Set(['computer','screenshot','bash','applescript','powershell_script']);
 function explicit(text){
   return typeof text!=='string'||/\b(stack.?chan|buddy|robot|docker|container|in (?:my |the )?terminal|screenshot|visually|show me how|use (?:the )?(?:screen|mouse|gui))\b/i.test(text);
@@ -18,6 +18,11 @@ function dedicated(text){
 }
 function target(text){
   if(explicit(text)||/\b(?:tap|click|type(?! of\b)|enter|paste|press|hotkey|search for)\b/i.test(text))return '';
+  if(/\b(?:system profile|night profile|focus profile|battery profile|presentation profile|restore (?:my |the )?profile|bedtime|going to bed|focus mode)\b/i.test(text))return 'profile_status';
+  if(/\b(?:arrange|tile|snap|move|position)\b.{0,24}\b(?:app|window|workspace)\b/i.test(text))return 'system_status';
+  if(/\b(?:restart|check)\b.{0,32}\bservice\b/i.test(text))return 'service_status';
+  if(/\b(?:audio outputs?|sound outputs?|audio rout(?:e|ing)|power (?:profile|mode|saver)|thermal|overheating|network status|connectivity|tailscale|vpn status|peripherals?|usb devices?|printers?|storage breakdown|running apps|workspace displays)\b/i.test(text))return 'system_status';
+  if(/\b(?:pause|resume|skip|next|previous)\b.{0,18}\b(?:music|track|playback|song)\b/i.test(text))return 'media_key';
   if(/\b(?:microphone|mic|camera|keyboard|photo|picture|image|led|video|website)\b/i.test(text))return '';
   if(/\b(?:auto(?:matic)?[- ]?brightness|adaptive brightness|ambient light)\b/i.test(text))return 'get_adaptive_brightness';
   if(/\b(?:brightness|(?:dim|brighten) (?:my |the |this )?(?:screen|display|monitor)|(?:screen|display|monitor) (?:dimmer|brighter))\b/i.test(text))return 'get_brightness';
@@ -33,6 +38,7 @@ function target(text){
   return '';
 }
 function summary(op,args,plan){
+  if(plan.summary)return plan.summary;
   if(op==='run_recipe')return op+' · '+args.name+' · run locally configured command';
   const labels={set_brightness:'Display brightness',set_mute:'Speaker mute',set_auto_rotate:'Auto-rotate',
     set_touch_sounds:'Touch sounds',set_adaptive_brightness:'Adaptive brightness',set_display_sleep:'Display sleep',set_volume:'Output volume'};
@@ -101,7 +107,7 @@ function create({inventory,invoke,prefer=true,notify=()=>{}}){
       }
       if(!cap.actions.includes(op))return 'Error: unavailable. Check native_action capabilities.';
       const change=writes.has(op);
-      const resource=op+':'+(args.source||args.name||'');
+      const resource=op+':'+(args.source||args.pid||args.name||'');
       if(change&&spent.has(resource))return 'Error: already attempted. Check the result before continuing.';
       attempted=true;
       let applied=false;
@@ -119,7 +125,7 @@ function create({inventory,invoke,prefer=true,notify=()=>{}}){
           spent.add(resource);applied=true;
         }
         const result=change?await invoke(args,opts.signal,plan.plan):plan;
-        if(result?.action!==op||result.state!==(op==='run_recipe'?'completed':'verified'))throw Error();
+        if(result?.action!==op||result.state!==(op==='run_recipe'?'completed':['open_panel','media_key'].includes(op)?'handoff':'verified'))throw Error();
         notify(result);
         return JSON.stringify(result);
       }catch{
@@ -131,6 +137,7 @@ function create({inventory,invoke,prefer=true,notify=()=>{}}){
 }
 function standalone(){
   if(process.env.PRE_NATIVE_ACTIONS!=='1'||require('./platform').inContainer())return;
+  require('./native-actions').recover(()=>process.env.PRE_NATIVE_ACTIONS==='1');
   return create({inventory:local.inventory,invoke:local.perform});
 }
 module.exports={target,dedicated,create,standalone};

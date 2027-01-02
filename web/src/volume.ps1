@@ -1,5 +1,6 @@
 # Use the default multimedia output. No synthetic keypresses or foreground changes.
-param([ValidateRange(-1,100)][int]$Percent = -1,
+param([switch]$Identity,
+      [ValidateRange(-1,100)][int]$Percent = -1,
       [ValidateSet('Read','On','Off')][string]$Mute)
 $ErrorActionPreference = "Stop"
 Add-Type -TypeDefinition @'
@@ -15,6 +16,8 @@ namespace PreAudio {
  [ComImport, Guid("D666063F-1587-4E43-81F1-B948E807363F"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
  interface Device {
   void Activate(ref Guid iid, int context, IntPtr extra, [MarshalAs(UnmanagedType.IUnknown)] out object iface);
+  void OpenPropertyStore();
+  void GetId([MarshalAs(UnmanagedType.LPWStr)] out string id);
  }
  [ComImport, Guid("5CDF2C82-841E-4546-9722-0CF74078229A"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
  interface Endpoint {
@@ -33,6 +36,12 @@ namespace PreAudio {
     device.Activate(ref id,23,IntPtr.Zero,out raw);
     return (Endpoint)raw;
   }
+  public static string Identity() {
+    Device device; string id;
+    ((Devices)new Enumerator()).GetDefaultAudioEndpoint(0,1,out device);
+    device.GetId(out id);
+    return id;
+  }
   public static int Mute(string mode) {
     Endpoint output=DefaultOutput(); bool muted;
     if(mode=="On" || mode=="Off")output.SetMute(mode=="On",IntPtr.Zero);
@@ -48,4 +57,5 @@ namespace PreAudio {
  }
 }
 '@
+if ($Identity) { [PreAudio.Mixer]::Identity(); exit 0 }
 if ($Mute) { [PreAudio.Mixer]::Mute($Mute) } else { [PreAudio.Mixer]::Level($Percent) }

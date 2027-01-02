@@ -24,7 +24,7 @@ function displays({platform,exec,find,exists,ps,power,files=fs,desktop=process.e
           check(typeof id==='string' && /^\d+$/.test(id) && Number.isFinite(raw) && raw>=0 && raw<=1);
           return {id,raw,value:Math.round(raw*100),writable:writable===true};
         },
-        write:(a,s,prior)=>run([prior.id,String(prior.raw),String(a.value/100)],s)
+        write:(a,s,prior)=>run([prior.id,String(prior.raw),String(a.raw??a.value/100)],s)
       };
     }
   }
@@ -96,14 +96,16 @@ function displays({platform,exec,find,exists,ps,power,files=fs,desktop=process.e
         try {
           const reply=await gdbus('Get',[],s);
           const raw=Number(reply.match(/<(\d+)>/)?.[1]);
-          check(inRange(raw,100));return {id:'gnome',value:raw,writable:true};
+          check(inRange(raw,100));return {id:'gnome',raw,value:raw,writable:true};
         } catch(e) {if(device)return device;throw e;}
       },
       async write(a,s,prior) {
         if(prior.id==='gnome')return gdbus('Set',['<'+a.value+'>'],s);
         const device=panel();
         check(device && device.id===prior.id && device.raw===prior.raw && device.max===prior.max);
-        const raw=String(Math.max(1,Math.round(a.value*device.max/100)));
+        const level=a.raw??Math.max(1,Math.round(a.value*device.max/100));
+        check(inRange(level,device.max)&&level>0);
+        const raw=String(level);
         if (device.direct) files.writeFileSync(device.file,raw,{flag:'r+'});
         else {check(ctl);await exec(ctl,['--class=backlight','--device='+device.name,'set',raw],s);}
       }

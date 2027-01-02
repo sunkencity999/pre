@@ -667,6 +667,9 @@ setInterval(() => {
 // ── Start ──
 
 server.listen(PORT, HOST, async () => {
+  if (process.env.PRE_NATIVE_ACTIONS==='1' && !require('./src/platform').inContainer()) {
+    require('./src/native-actions').recover(()=>process.env.PRE_NATIVE_ACTIONS==='1');
+  }
   const jobs = cronSystem.loadJobs();
   const enabledCount = jobs.filter(j => j.enabled).length;
   const displayHost = (HOST === '127.0.0.1' || HOST === 'localhost') ? 'localhost' : HOST;
